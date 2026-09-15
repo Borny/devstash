@@ -8,7 +8,7 @@ Dashboard UI Phase 1
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Completed
 
 ## Goals
 
@@ -37,3 +37,4 @@ Phase 1 of 3 for the dashboard UI layout. Use the screenshot referenced below fo
 
 - Project setup and boilerplate cleanup
 - Added `src/lib/mock-data.ts` with mock user, item types, collections, and pinned items for the dashboard UI
+- Implemented Dashboard UI Phase 1 on `feature/dashboard-phase-1`: initialized shadcn/ui, added the `/dashboard` route with a top bar (search input + "New Item" button, display only) and sidebar/main placeholders, defaulted the app to dark mode. Build and lint pass; merged to `main`
