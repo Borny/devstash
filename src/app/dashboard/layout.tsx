@@ -1,12 +1,7 @@
-import { TopBar } from "@/components/dashboard/top-bar";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 
 export default function DashboardLayout({
   children,
 }: LayoutProps<"/dashboard">) {
-  return (
-    <div className="flex min-h-screen flex-col">
-      <TopBar />
-      {children}
-    </div>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }

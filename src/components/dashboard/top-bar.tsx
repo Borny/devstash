@@ -1,11 +1,20 @@
-import { Plus, Search } from "lucide-react";
+import { PanelLeft, Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export function TopBar() {
+export function TopBar({ onToggleSidebar }: { onToggleSidebar: () => void }) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-4">
+      <Button
+        variant="outline"
+        size="icon"
+        aria-label="Toggle sidebar"
+        onClick={onToggleSidebar}
+      >
+        <PanelLeft />
+      </Button>
+
       <span className="text-lg font-semibold">DevStash</span>
 
       <div className="relative flex-1 max-w-md">
