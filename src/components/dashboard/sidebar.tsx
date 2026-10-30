@@ -1,18 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Code2,
-  File,
-  FileText,
-  Folder,
-  Image,
-  Link2,
-  Sparkles,
-  Star,
-  Terminal,
-  type LucideIcon,
-} from "lucide-react";
+import { Folder, Star } from "lucide-react";
 
 import {
   Avatar,
@@ -21,16 +10,7 @@ import {
 } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { mockCollections, mockItemTypes, mockItems, mockUser } from "@/lib/mock-data";
-
-const typeIcons: Record<string, LucideIcon> = {
-  code: Code2,
-  sparkles: Sparkles,
-  terminal: Terminal,
-  "file-text": FileText,
-  file: File,
-  image: Image,
-  link: Link2,
-};
+import { getTypeIcon } from "@/lib/type-icons";
 
 function initials(firstName: string, lastName: string) {
   return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
@@ -59,20 +39,20 @@ export function Sidebar({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-y-auto border-r border-border bg-background transition-transform duration-200 md:relative md:z-auto md:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-x-hidden overflow-y-auto border-r border-border bg-background transition-[width,translate,opacity] duration-300 ease-in-out md:relative md:z-auto md:translate-x-0",
           open
             ? "translate-x-0 md:w-64 md:opacity-100"
             : "-translate-x-full md:w-0 md:overflow-hidden md:border-r-0 md:opacity-0"
         )}
       >
-        <div className="flex-1 space-y-6 p-4">
+        <div className="w-64 flex-1 space-y-6 p-4">
           <div>
             <h2 className="mb-2 px-2 text-xs font-medium uppercase text-muted-foreground">
               Types
             </h2>
             <nav className="flex flex-col gap-0.5">
               {mockItemTypes.map((type) => {
-                const Icon = typeIcons[type.icon] ?? File;
+                const Icon = getTypeIcon(type.icon);
                 const count = mockItems.filter(
                   (item) => item.typeId === type.id
                 ).length;
@@ -130,7 +110,7 @@ export function Sidebar({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 border-t border-border p-4">
+        <div className="flex w-64 items-center gap-2 border-t border-border p-4">
           <Avatar>
             <AvatarImage src={mockUser.avatar ?? undefined} />
             <AvatarFallback>
