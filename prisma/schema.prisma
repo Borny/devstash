@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified DateTime?
+  password      String? // null if OAuth only
+  name          String?
+  firstName     String?
+  lastName      String?
+  image         String? // avatar URL, written by the NextAuth adapter
+
+  // Subscription & billing
+  isPro                 Boolean   @default(false)
+  stripeCustomerId      String?   @unique
+  stripeSubscriptionId  String?
+  subscriptionStatus    String?   @default("inactive") // active, canceled, past_due
+  subscriptionStartDate DateTime?
+  subscriptionEndDate   DateTime?
+
+  // OAuth providers
+  githubId    String? @unique
+  githubLogin String?
+
+  // Preferences
+  theme             String  @default("dark") // dark | light
+  timezone          String  @default("UTC")
+  defaultCollection String?
+
+  // Relations
+  accounts    Account[]
+  sessions    Session[]
+  items       Item[]
+  itemTypes   ItemType[]
+  collections Collection[]
+  tags        Tag[]
+  activities  UserActivity[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime?
+}
+
+// NextAuth models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+// Item type definitions (built-in and custom)
+model ItemType {
+  id          String  @id @default(cuid())
+  name        String // "Snippet", "Prompt", "Command", etc.
+  slug        String
+  description String?
+  icon        String? // emoji or icon name
+  color       String? // hex color for UI
+  isSystem    Boolean @default(false) // system types cannot be deleted
+
+  // Custom types belong to a user; system types are shared
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items Item[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([slug, userId])
+  @@index([userId])
+}
+
+model Item {
+  id          String  @id @default(cuid())
+  title       String
+  description String?
+
+  // Content storage
+  contentType String // "text" | "file" | "url"
+  content     String? // text content (snippets, notes, prompts, commands)
+  language    String? // programming language for syntax highlighting
+
+  // File storage (when contentType = "file")
+  fileUrl      String? // Cloudflare R2 URL
+  fileName     String?
+  fileSize     Int? // in bytes
+  fileMimeType String?
+
+  // URL storage (when contentType = "url")
+  url            String?
+  urlTitle       String? // metadata from link preview
+  urlDescription String?
+  urlImage       String? // og:image
+
+  // Organization
+  isFavorite Boolean @default(false)
+  isPinned   Boolean @default(false)
+  viewCount  Int     @default(0)
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  typeId String
+  type   ItemType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  collectionId String?
+  collection   Collection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+
+  tags ItemTag[]
+
+  // Metadata for search & AI
+  searchVector String? // full-text search index (tsvector in PostgreSQL)
+  aiSummary    String? // cached AI summary
+  aiTags       String[] // auto-generated tags from AI
+
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  lastUsedAt DateTime?
+
+  @@index([userId])
+  @@index([typeId])
+  @@index([collectionId])
+  @@index([isPinned])
+  @@index([isFavorite])
+}
+
+model Collection {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  icon        String? // emoji or icon
+  color       String?
+
+  isFavorite Boolean @default(false)
+  isPublic   Boolean @default(false) // future: shared collections
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items Item[]
+
+  position Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+}
+
+model Tag {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  color       String?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items ItemTag[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+}
+
+model ItemTag {
+  itemId String
+  tagId  String
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([itemId, tagId])
+  @@index([tagId])
+}
+
+// Future: usage analytics & insights
+model UserActivity {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  action     String // "view", "create", "edit", "search", "export"
+  targetType String? // "item", "collection", "tag"
+  targetId   String?
+
+  metadata String? // JSON for additional context
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
