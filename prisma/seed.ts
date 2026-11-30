@@ -52,7 +52,8 @@ const COLLECTIONS: SeedCollection[] = [
     items: [
       {
         title: "useDebounce & useLocalStorage hooks",
-        description: "Debounce a changing value and persist state to localStorage",
+        description:
+          "Debounce a changing value and persist state to localStorage",
         type: "snippet",
         language: "typescript",
         content: `import { useEffect, useState } from "react";
@@ -83,7 +84,8 @@ export function useLocalStorage<T>(key: string, initial: T) {
       },
       {
         title: "Context provider with typed hook",
-        description: "Context + provider + guarded hook, plus a compound component",
+        description:
+          "Context + provider + guarded hook, plus a compound component",
         type: "snippet",
         language: "typescript",
         content: `import { createContext, useContext, useState, type ReactNode } from "react";
@@ -154,7 +156,8 @@ export function formatBytes(bytes: number) {
     items: [
       {
         title: "Code review prompt",
-        description: "Thorough review focused on bugs, security and readability",
+        description:
+          "Thorough review focused on bugs, security and readability",
         type: "prompt",
         content: `You are a senior engineer reviewing a pull request.
 
@@ -241,14 +244,16 @@ CMD ["node", "server.js"]`,
       },
       {
         title: "Deploy with migrations",
-        description: "Run Prisma migrations, build and deploy to Vercel production",
+        description:
+          "Run Prisma migrations, build and deploy to Vercel production",
         type: "command",
         language: "bash",
         content: `npx prisma migrate deploy && npm run build && vercel deploy --prod`,
       },
       {
         title: "Docker documentation",
-        description: "Official Docker docs: Dockerfile reference, Compose and more",
+        description:
+          "Official Docker docs: Dockerfile reference, Compose and more",
         type: "link",
         url: "https://docs.docker.com/",
       },
@@ -273,7 +278,8 @@ CMD ["node", "server.js"]`,
       },
       {
         title: "Clean up Docker",
-        description: "Remove stopped containers, unused images, networks and build cache",
+        description:
+          "Remove stopped containers, unused images, networks and build cache",
         type: "command",
         language: "bash",
         content: `docker system prune -a --volumes`,
@@ -287,7 +293,8 @@ CMD ["node", "server.js"]`,
       },
       {
         title: "Check for outdated packages",
-        description: "List outdated dependencies, then update within semver ranges",
+        description:
+          "List outdated dependencies, then update within semver ranges",
         type: "command",
         language: "bash",
         content: `npm outdated && npm update`,
@@ -312,7 +319,8 @@ CMD ["node", "server.js"]`,
       },
       {
         title: "Material Design 3",
-        description: "Google's design system: guidelines, components and tokens",
+        description:
+          "Google's design system: guidelines, components and tokens",
         type: "link",
         url: "https://m3.material.io/",
       },
@@ -350,7 +358,12 @@ async function seedSystemItemTypes() {
 
 async function seedDemoUser() {
   const password = await bcrypt.hash(DEMO_USER.password, BCRYPT_ROUNDS);
-  const data = { name: DEMO_USER.name, password, isPro: false, emailVerified: new Date() };
+  const data = {
+    name: DEMO_USER.name,
+    password,
+    isPro: false,
+    emailVerified: new Date(),
+  };
 
   const user = await prisma.user.upsert({
     where: { email: DEMO_USER.email },
@@ -363,7 +376,14 @@ async function seedDemoUser() {
 }
 
 function toItemData({ title, description, content, language, url }: SeedItem) {
-  return { title, description, content, language, url, contentType: url ? "url" : "text" };
+  return {
+    title,
+    description,
+    content,
+    language,
+    url,
+    contentType: url ? "url" : "text",
+  };
 }
 
 // Items have no natural unique key, so the demo user's items are replaced
@@ -375,7 +395,12 @@ async function seedCollections(userId: string, typeIds: Map<string, string>) {
     const { id: collectionId } = await prisma.collection.upsert({
       where: { userId_name: { userId, name: collection.name } },
       update: { description: collection.description, position },
-      create: { userId, name: collection.name, description: collection.description, position },
+      create: {
+        userId,
+        name: collection.name,
+        description: collection.description,
+        position,
+      },
     });
 
     await prisma.item.createMany({
@@ -386,7 +411,9 @@ async function seedCollections(userId: string, typeIds: Map<string, string>) {
       }),
     });
 
-    console.log(`Seeded collection: ${collection.name} (${collection.items.length} items)`);
+    console.log(
+      `Seeded collection: ${collection.name} (${collection.items.length} items)`,
+    );
   }
 }
 
