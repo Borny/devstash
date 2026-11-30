@@ -1,22 +1,23 @@
 import {
-  Code2,
+  Code,
   File,
-  FileText,
   Image,
-  Link2,
+  Link,
   Sparkles,
+  StickyNote,
   Terminal,
   type LucideIcon,
 } from "lucide-react";
 
+// Keyed by Lucide component name, as stored in ItemType.icon
 export const typeIcons: Record<string, LucideIcon> = {
-  code: Code2,
-  sparkles: Sparkles,
-  terminal: Terminal,
-  "file-text": FileText,
-  file: File,
-  image: Image,
-  link: Link2,
+  Code,
+  Sparkles,
+  Terminal,
+  StickyNote,
+  File,
+  Image,
+  Link,
 };
 
 export function getTypeIcon(icon: string): LucideIcon {

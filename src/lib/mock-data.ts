@@ -42,20 +42,20 @@ export interface MockItem {
 export const mockUser: MockUser = {
   id: "user-1",
   email: "john@example.com",
-  firstName: "John",
-  lastName: "Doe",
+  firstName: "Bruce",
+  lastName: "Wayne",
   avatar: null,
   isPro: false,
 };
 
 export const mockItemTypes: MockItemType[] = [
-  { id: "type-snippet", name: "Snippets", slug: "snippet", icon: "code", color: "#3b82f6" },
-  { id: "type-prompt", name: "Prompts", slug: "prompt", icon: "sparkles", color: "#8b5cf6" },
-  { id: "type-command", name: "Commands", slug: "command", icon: "terminal", color: "#f97316" },
-  { id: "type-note", name: "Notes", slug: "note", icon: "file-text", color: "#eab308" },
-  { id: "type-file", name: "Files", slug: "file", icon: "file", color: "#e5e7eb" },
-  { id: "type-image", name: "Images", slug: "image", icon: "image", color: "#ec4899" },
-  { id: "type-link", name: "Links", slug: "link", icon: "link", color: "#22c55e" },
+  { id: "type-snippet", name: "Snippets", slug: "snippet", icon: "Code", color: "#3b82f6" },
+  { id: "type-prompt", name: "Prompts", slug: "prompt", icon: "Sparkles", color: "#8b5cf6" },
+  { id: "type-command", name: "Commands", slug: "command", icon: "Terminal", color: "#f97316" },
+  { id: "type-note", name: "Notes", slug: "note", icon: "StickyNote", color: "#eab308" },
+  { id: "type-file", name: "Files", slug: "file", icon: "File", color: "#e5e7eb" },
+  { id: "type-image", name: "Images", slug: "image", icon: "Image", color: "#ec4899" },
+  { id: "type-link", name: "Links", slug: "link", icon: "Link", color: "#22c55e" },
 ];
 
 export const mockCollections: MockCollection[] = [
