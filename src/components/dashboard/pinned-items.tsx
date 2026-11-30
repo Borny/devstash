@@ -1,10 +1,14 @@
 import { Pin } from "lucide-react";
 
 import { ItemCard } from "@/components/dashboard/item-card";
-import { mockItems } from "@/lib/mock-data";
+import type { DashboardItem } from "@/types/items";
 
-export function PinnedItems() {
-  const pinnedItems = mockItems.filter((item) => item.isPinned);
+interface PinnedItemsProps {
+  items: DashboardItem[];
+}
+
+export function PinnedItems({ items }: PinnedItemsProps) {
+  if (items.length === 0) return null;
 
   return (
     <div>
@@ -13,7 +17,7 @@ export function PinnedItems() {
         Pinned
       </h2>
       <div className="space-y-3">
-        {pinnedItems.map((item) => (
+        {items.map((item) => (
           <ItemCard key={item.id} item={item} />
         ))}
       </div>
