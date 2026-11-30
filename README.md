@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Flow
+
+1. Create a new repository on GitHub and clone it to your local machine.
+2. Run `npx create-next-app@latest` in the cloned repository to set up a new Next.js project.
+3. Install the required dependencies for the project.
+4. Run the development server using `npm run dev` or `yarn dev`.
+5. Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
+6. Start editing the application by modifying the `app/page.tsx` file. The changes will automatically reflect in the browser.
+7. Install Prisma and set up the database connection.
+8. Run Prisma migrations to create the necessary database tables.
