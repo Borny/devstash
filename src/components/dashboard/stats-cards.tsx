@@ -1,19 +1,17 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { mockItems } from "@/lib/mock-data";
 import type { CollectionStats } from "@/types/collections";
+import type { ItemStats } from "@/types/items";
 
 interface StatsCardsProps {
+  itemStats: ItemStats;
   collectionStats: CollectionStats;
 }
 
-export function StatsCards({ collectionStats }: StatsCardsProps) {
+export function StatsCards({ itemStats, collectionStats }: StatsCardsProps) {
   const stats = [
-    { label: "Items", value: mockItems.length },
+    { label: "Items", value: itemStats.total },
     { label: "Collections", value: collectionStats.total },
-    {
-      label: "Favorite Items",
-      value: mockItems.filter((item) => item.isFavorite).length,
-    },
+    { label: "Favorite Items", value: itemStats.favorites },
     { label: "Favorite Collections", value: collectionStats.favorites },
   ];
 

@@ -4,19 +4,20 @@ import { Pin, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
-import { mockItemTypes, type MockItem } from "@/lib/mock-data";
 import { getTypeIcon } from "@/lib/type-icons";
+import type { DashboardItem } from "@/types/items";
 
-export function ItemCard({ item }: { item: MockItem }) {
-  const type = mockItemTypes.find((t) => t.id === item.typeId);
+export function ItemCard({ item }: { item: DashboardItem }) {
+  const color = item.type.color ?? undefined;
 
   return (
-    <Card style={{ borderLeft: `2px solid ${type?.color}` }}>
+    <Card style={color ? { borderLeft: `2px solid ${color}` } : undefined}>
       <CardContent className="flex items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-          {createElement(getTypeIcon(type?.icon ?? ""), {
+          {createElement(getTypeIcon(item.type.icon ?? ""), {
             className: "size-4",
-            style: { color: type?.color },
+            style: { color },
+            "aria-label": item.type.name,
           })}
         </div>
         <div className="min-w-0 flex-1 space-y-1">
@@ -30,13 +31,15 @@ export function ItemCard({ item }: { item: MockItem }) {
             )}
           </div>
           <p className="text-sm text-muted-foreground">{item.description}</p>
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {item.tags.map((tag) => (
-              <Badge key={tag} variant="secondary">
-                {tag}
-              </Badge>
-            ))}
-          </div>
+          {item.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {item.tags.map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
         <span className="shrink-0 text-xs text-muted-foreground">
           {formatDate(item.createdAt)}

@@ -1,7 +1,7 @@
-export function formatDate(dateString: string) {
+export function formatDate(date: Date | string) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
-  }).format(new Date(dateString));
+  }).format(new Date(date));
 }

@@ -8,25 +8,37 @@ import {
   getCollectionStats,
   getRecentCollections,
 } from "@/lib/db/collections";
+import { getItemStats, getPinnedItems, getRecentItems } from "@/lib/db/items";
 import { getDemoUserId } from "@/lib/db/users";
 
-async function getDashboardCollections() {
-  const userId = await getDemoUserId();
-  if (!userId) {
-    return { collections: [], collectionStats: { total: 0, favorites: 0 } };
-  }
+const EMPTY_DASHBOARD = {
+  collections: [],
+  collectionStats: { total: 0, favorites: 0 },
+  pinnedItems: [],
+  recentItems: [],
+  itemStats: { total: 0, favorites: 0 },
+};
 
-  const [collections, collectionStats] = await Promise.all([
-    getRecentCollections(userId),
-    getCollectionStats(userId),
-  ]);
-  return { collections, collectionStats };
+async function getDashboardData() {
+  const userId = await getDemoUserId();
+  if (!userId) return EMPTY_DASHBOARD;
+
+  const [collections, collectionStats, pinnedItems, recentItems, itemStats] =
+    await Promise.all([
+      getRecentCollections(userId),
+      getCollectionStats(userId),
+      getPinnedItems(userId),
+      getRecentItems(userId),
+      getItemStats(userId),
+    ]);
+  return { collections, collectionStats, pinnedItems, recentItems, itemStats };
 }
 
 export default async function DashboardPage() {
   // Render per request so the dashboard isn't prerendered with build-time data
   await connection();
-  const { collections, collectionStats } = await getDashboardCollections();
+  const { collections, collectionStats, pinnedItems, recentItems, itemStats } =
+    await getDashboardData();
 
   return (
     <div className="space-y-8">
@@ -34,10 +46,10 @@ export default async function DashboardPage() {
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="text-muted-foreground">Your developer knowledge hub</p>
       </div>
-      <StatsCards collectionStats={collectionStats} />
+      <StatsCards itemStats={itemStats} collectionStats={collectionStats} />
       <CollectionsGrid collections={collections} />
-      <PinnedItems />
-      <RecentItems />
+      <PinnedItems items={pinnedItems} />
+      <RecentItems items={recentItems} />
     </div>
   );
 }
