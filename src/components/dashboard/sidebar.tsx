@@ -8,23 +8,24 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
-import { cn } from "@/lib/utils";
-import { mockCollections, mockItemTypes, mockItems, mockUser } from "@/lib/mock-data";
+import { formatTypeLabel } from "@/lib/format";
+import { mockUser } from "@/lib/mock-data";
 import { getTypeIcon } from "@/lib/type-icons";
+import { cn } from "@/lib/utils";
+import type { SidebarData } from "@/types/dashboard";
 
 function initials(firstName: string, lastName: string) {
   return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
 }
 
-export function Sidebar({
-  open,
-  onClose,
-}: {
+interface SidebarProps {
+  data: SidebarData;
   open: boolean;
   onClose: () => void;
-}) {
-  const favoriteCollections = mockCollections.filter((c) => c.isFavorite);
-  const recentCollections = mockCollections.filter((c) => !c.isFavorite);
+}
+
+export function Sidebar({ data, open, onClose }: SidebarProps) {
+  const { itemTypes, favoriteCollections, recentCollections } = data;
 
   return (
     <>
@@ -51,43 +52,47 @@ export function Sidebar({
               Types
             </h2>
             <nav className="flex flex-col gap-0.5">
-              {mockItemTypes.map((type) => {
-                const Icon = getTypeIcon(type.icon);
-                const count = mockItems.filter(
-                  (item) => item.typeId === type.id
-                ).length;
+              {itemTypes.map((type) => {
+                const Icon = getTypeIcon(type.icon ?? "");
                 return (
                   <Link
                     key={type.id}
                     href={`/items/${type.slug}`}
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
                   >
-                    <Icon className="size-4" style={{ color: type.color }} />
-                    <span className="flex-1">{type.name}</span>
-                    <span className="text-muted-foreground">{count}</span>
+                    <Icon
+                      className="size-4"
+                      style={{ color: type.color ?? undefined }}
+                    />
+                    <span className="flex-1">{formatTypeLabel(type.name)}</span>
+                    <span className="text-muted-foreground">
+                      {type.itemCount}
+                    </span>
                   </Link>
                 );
               })}
             </nav>
           </div>
 
-          <div>
-            <h2 className="mb-2 px-2 text-xs font-medium uppercase text-muted-foreground">
-              Favorites
-            </h2>
-            <div className="flex flex-col gap-0.5">
-              {favoriteCollections.map((collection) => (
-                <div
-                  key={collection.id}
-                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
-                >
-                  <Folder className="size-4" style={{ color: collection.color }} />
-                  <span className="flex-1">{collection.name}</span>
-                  <Star className="size-4 fill-amber-400 text-amber-400" />
-                </div>
-              ))}
+          {favoriteCollections.length > 0 && (
+            <div>
+              <h2 className="mb-2 px-2 text-xs font-medium uppercase text-muted-foreground">
+                Favorites
+              </h2>
+              <div className="flex flex-col gap-0.5">
+                {favoriteCollections.map((collection) => (
+                  <div
+                    key={collection.id}
+                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
+                  >
+                    <Folder className="size-4 text-muted-foreground" />
+                    <span className="flex-1">{collection.name}</span>
+                    <Star className="size-4 fill-amber-400 text-amber-400" />
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
             <h2 className="mb-2 px-2 text-xs font-medium uppercase text-muted-foreground">
@@ -99,13 +104,28 @@ export function Sidebar({
                   key={collection.id}
                   className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm"
                 >
-                  <Folder className="size-4" style={{ color: collection.color }} />
+                  <span className="flex size-4 items-center justify-center">
+                    <span
+                      className="size-2.5 rounded-full bg-muted-foreground"
+                      style={
+                        collection.borderColor
+                          ? { backgroundColor: collection.borderColor }
+                          : undefined
+                      }
+                    />
+                  </span>
                   <span className="flex-1">{collection.name}</span>
                   <span className="text-muted-foreground">
                     {collection.itemCount}
                   </span>
                 </div>
               ))}
+              <Link
+                href="/collections"
+                className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                View all collections
+              </Link>
             </div>
           </div>
         </div>

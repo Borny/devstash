@@ -36,12 +36,18 @@ async function getTypeCountsByCollection(collectionIds: string[]) {
   return byCollection;
 }
 
-export async function getRecentCollections(
+interface CollectionQueryOptions {
+  limit?: number;
+  isFavorite?: boolean;
+}
+
+// Most recently updated first; omit isFavorite to include both
+async function getCollectionSummaries(
   userId: string,
-  limit = 6,
+  { limit, isFavorite }: CollectionQueryOptions = {},
 ): Promise<CollectionSummary[]> {
   const collections = await prisma.collection.findMany({
-    where: { userId },
+    where: { userId, isFavorite },
     orderBy: { updatedAt: "desc" },
     take: limit,
     select: {
@@ -66,6 +72,26 @@ export async function getRecentCollections(
       borderColor: types[0]?.color ?? null,
     };
   });
+}
+
+export function getRecentCollections(
+  userId: string,
+  limit = 6,
+): Promise<CollectionSummary[]> {
+  return getCollectionSummaries(userId, { limit });
+}
+
+export function getFavoriteCollections(
+  userId: string,
+): Promise<CollectionSummary[]> {
+  return getCollectionSummaries(userId, { isFavorite: true });
+}
+
+export function getRecentNonFavoriteCollections(
+  userId: string,
+  limit = 5,
+): Promise<CollectionSummary[]> {
+  return getCollectionSummaries(userId, { limit, isFavorite: false });
 }
 
 export async function getCollectionStats(

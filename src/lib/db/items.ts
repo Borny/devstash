@@ -1,6 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
-import type { DashboardItem, ItemStats } from "@/types/items";
+import type {
+  DashboardItem,
+  ItemStats,
+  ItemTypeWithCount,
+} from "@/types/items";
 
 const DASHBOARD_ITEM_SELECT = {
   id: true,
@@ -44,6 +48,28 @@ export async function getRecentItems(
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);
+}
+
+// System item types in seed order, with how many items the user has of each
+export async function getSystemItemTypes(
+  userId: string,
+): Promise<ItemTypeWithCount[]> {
+  const types = await prisma.itemType.findMany({
+    where: { isSystem: true },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      icon: true,
+      color: true,
+      _count: { select: { items: { where: { userId } } } },
+    },
+  });
+  return types.map(({ _count, ...type }) => ({
+    ...type,
+    itemCount: _count.items,
+  }));
 }
 
 export async function getItemStats(userId: string): Promise<ItemStats> {

@@ -5,3 +5,8 @@ export function formatDate(date: Date | string) {
     timeZone: "UTC",
   }).format(new Date(date));
 }
+
+// "snippet" -> "Snippets", for item type names stored in lowercase
+export function formatTypeLabel(name: string) {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}s`;
+}

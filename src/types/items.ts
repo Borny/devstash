@@ -15,6 +15,15 @@ export interface DashboardItem {
   tags: string[];
 }
 
+export interface ItemTypeWithCount {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  color: string | null;
+  itemCount: number;
+}
+
 export interface ItemStats {
   total: number;
   favorites: number;

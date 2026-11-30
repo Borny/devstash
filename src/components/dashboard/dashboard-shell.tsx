@@ -4,15 +4,25 @@ import { useState } from "react";
 
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { TopBar } from "@/components/dashboard/top-bar";
+import type { SidebarData } from "@/types/dashboard";
 
-export function DashboardShell({ children }: { children: React.ReactNode }) {
+interface DashboardShellProps {
+  sidebarData: SidebarData;
+  children: React.ReactNode;
+}
+
+export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
     <div className="flex min-h-screen flex-col">
       <TopBar onToggleSidebar={() => setSidebarOpen((open) => !open)} />
       <div className="flex flex-1">
-        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        <Sidebar
+          data={sidebarData}
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+        />
         <main className="flex-1 p-4">{children}</main>
       </div>
     </div>

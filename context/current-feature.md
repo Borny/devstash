@@ -2,33 +2,40 @@
 
 <!-- Feature Name -->
 
-Seed Data
+Dashboard Database Data (Collections, Items, Stats & Sidebar)
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Completed
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-Populate the database with sample data for development and demos, per `context/features/seed-spec.md`.
+Replace the mock collections and items in the dashboard main area with real data from Neon via Prisma, per `context/features/dashboard-collections-spec.md`, `context/features/dashboard-items-spec.md` and `context/features/stats-sidebar-spec.md`.
 
-- Add `prisma/seed.ts`, run with `npx prisma db seed`
-- Seed the 7 system item types with the spec's names, Lucide icon names and colors (`isSystem: true`, `userId: null`)
-- Seed the demo user `demo@devstash.io` (password hashed with bcryptjs, 12 rounds)
-- Seed 5 collections with 18 items: React Patterns, AI Workflows, DevOps, Terminal Commands, Design Resources
-- Add `scripts/test-db.ts` (`npm run db:test`) to check the connection and print row counts
-- Safe to re-run: updates system types, the user and collections in place, and replaces the demo user's items
+- Add `src/lib/db/collections.ts` with the data fetching functions
+- Fetch collections directly in the dashboard server component
+- Show the 6 most recently updated collections, keeping the current card design
+- Card border color comes from the most-used item type in the collection
+- Show small icons of every item type in the collection
+- Add `src/lib/db/items.ts` with pinned items, the 10 most recent items, and item stats
+- Item card icon and border come from the item type; show the item's tags, pin and favorite markers
+- Hide the Pinned section when there are no pinned items
+- All four stats cards come from the database
+- Sidebar lists the system item types with icons and counts, linking to `/items/[slug]`
+- Sidebar shows favorite collections with a star (hidden when there are none) and the 5 most recent other collections with a colored dot from their most-used type
+- "View all collections" link under the list goes to `/collections` (stub page for now)
+- The sidebar user area stays on mock data until auth exists
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- `@@unique([slug, userId])` does not stop duplicates when `userId` is null (Postgres treats NULLs as distinct), and Prisma `upsert` cannot match on a null compound key, so the seed looks up each type by slug among system types and updates or creates it
-- Prisma 7 configures the seed command in `prisma.config.ts` (`migrations.seed`) and no longer runs it automatically after `migrate dev`
+- There is no auth yet, so queries are scoped to the seeded demo user (`demo@devstash.io`) until login exists
+- The dashboard layout and page call `connection()` so it renders per request instead of being prerendered at build time with stale data
 
 ## History
 
