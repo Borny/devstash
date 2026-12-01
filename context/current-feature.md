@@ -1,8 +1,8 @@
-# Current Feature
+# Current Feature: Add Pro Badge to Sidebar
 
 <!-- Feature Name -->
 
-Dashboard Database Data (Collections, Items, Stats & Sidebar)
+Add Pro Badge to Sidebar
 
 ## Status
 
@@ -14,28 +14,18 @@ Completed
 
 <!-- Goals & requirements -->
 
-Replace the mock collections and items in the dashboard main area with real data from Neon via Prisma, per `context/features/dashboard-collections-spec.md`, `context/features/dashboard-items-spec.md` and `context/features/stats-sidebar-spec.md`.
+Add a PRO badge to the File and Image item types in the sidebar, per `context/features/add-pro-badge-sidebar.md`.
 
-- Add `src/lib/db/collections.ts` with the data fetching functions
-- Fetch collections directly in the dashboard server component
-- Show the 6 most recently updated collections, keeping the current card design
-- Card border color comes from the most-used item type in the collection
-- Show small icons of every item type in the collection
-- Add `src/lib/db/items.ts` with pinned items, the 10 most recent items, and item stats
-- Item card icon and border come from the item type; show the item's tags, pin and favorite markers
-- Hide the Pinned section when there are no pinned items
-- All four stats cards come from the database
-- Sidebar lists the system item types with icons and counts, linking to `/items/[slug]`
-- Sidebar shows favorite collections with a star (hidden when there are none) and the 5 most recent other collections with a colored dot from their most-used type
-- "View all collections" link under the list goes to `/collections` (stub page for now)
-- The sidebar user area stays on mock data until auth exists
+- Use the shadcn/ui `Badge` component (`src/components/ui/badge.tsx`)
+- Keep the badge clean and subtle
+- Badge text is `PRO` in all uppercase
 
 ## Notes
 
 <!-- Any extra notes -->
 
-- There is no auth yet, so queries are scoped to the seeded demo user (`demo@devstash.io`) until login exists
-- The dashboard layout and page call `connection()` so it renders per request instead of being prerendered at build time with stale data
+- The sidebar item type links are in `src/components/dashboard/sidebar.tsx`; the target types have the seeded slugs `file` and `image`
+- The badge only marks these types and does not restrict access
 
 ## History
 

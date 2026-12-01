@@ -8,11 +8,14 @@ import {
   AvatarFallback,
   AvatarImage,
 } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { formatTypeLabel } from "@/lib/format";
 import { mockUser } from "@/lib/mock-data";
 import { getTypeIcon } from "@/lib/type-icons";
 import { cn } from "@/lib/utils";
 import type { SidebarData } from "@/types/dashboard";
+
+const PRO_TYPE_SLUGS = new Set(["file", "image"]);
 
 function initials(firstName: string, lastName: string) {
   return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
@@ -64,7 +67,17 @@ export function Sidebar({ data, open, onClose }: SidebarProps) {
                       className="size-4"
                       style={{ color: type.color ?? undefined }}
                     />
-                    <span className="flex-1">{formatTypeLabel(type.name)}</span>
+                    <span className="flex flex-1 items-center gap-1.5">
+                      {formatTypeLabel(type.name)}
+                      {PRO_TYPE_SLUGS.has(type.slug) && (
+                        <Badge
+                          variant="outline"
+                          className="h-4 px-1.5 text-[10px] font-semibold tracking-wide text-muted-foreground"
+                        >
+                          PRO
+                        </Badge>
+                      )}
+                    </span>
                     <span className="text-muted-foreground">
                       {type.itemCount}
                     </span>
