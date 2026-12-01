@@ -15,7 +15,10 @@ export function ItemCard({ item }: ItemCardProps) {
   const color = item.type.color ?? undefined;
 
   return (
-    <Card style={color ? { borderLeft: `2px solid ${color}` } : undefined}>
+    <Card
+      className="rounded-none"
+      style={color ? { borderLeft: `2px solid ${color}` } : undefined}
+    >
       <CardContent className="flex items-start gap-3">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
           {createElement(getTypeIcon(item.type.icon ?? ""), {
