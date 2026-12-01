@@ -19,6 +19,7 @@ export function CollectionsGrid({ collections }: CollectionsGridProps) {
           {collections.map((collection) => (
             <Card
               key={collection.id}
+              className="rounded-none"
               style={
                 collection.borderColor
                   ? { borderLeft: `2px solid ${collection.borderColor}` }
