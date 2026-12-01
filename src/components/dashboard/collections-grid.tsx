@@ -35,9 +35,12 @@ export function CollectionsGrid({ collections }: CollectionsGridProps) {
               </CardHeader>
               <CardContent className="space-y-2">
                 <p className="text-sm text-muted-foreground">
-                  {collection.itemCount} items
+                  {collection.itemCount}{" "}
+                  {collection.itemCount === 1 ? "item" : "items"}
                 </p>
-                <p className="text-sm">{collection.description}</p>
+                {collection.description && (
+                  <p className="text-sm">{collection.description}</p>
+                )}
                 <div className="flex items-center gap-1.5">
                   {collection.types.map((type) => {
                     const Icon = getTypeIcon(type.icon ?? "");

@@ -1,3 +1,3 @@
 export default function Home() {
-  return <h1 style={{ color: "red" }}>devstash</h1>;
+  return <h1 className="text-red-500">devstash</h1>;
 }
