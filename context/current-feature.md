@@ -1,41 +1,20 @@
-# Current Feature: Code Review Quick Wins
+# Current Feature
 
 <!-- Feature Name -->
-
-Code Review Quick Wins
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Completed
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-Low-risk cleanups from the code-reviewer findings. No visual redesign, no schema changes, no behavior changes beyond the small text/spacing fixes listed.
-
-- Remove the unused `Geist` and `Geist_Mono` fonts from `src/app/layout.tsx`
-- Add `ItemCardProps` and `TopBarProps` interfaces in `item-card.tsx` and `top-bar.tsx` instead of inline prop types
-- In `getTypeCountsByCollection` (`src/lib/db/collections.ts`), also filter by `userId` and return an empty map early when there are no collection IDs, so no query runs on an empty list
-- Pluralize the collection card count ("1 item" / "2 items")
-- Only render the description `<p>` in collection and item cards when a description exists
-- Trim `src/lib/mock-data.ts` to `mockUser` and its type (the rest is unused since the dashboard reads from the database)
-- Replace the inline `style={{ color: "red" }}` in `src/app/page.tsx` with a Tailwind class
-- Throw a clear error in `src/lib/prisma.ts` when `DATABASE_URL` is missing
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- The review found no N+1 queries. The closest issue is the empty-list case in `getTypeCountsByCollection` above
-- Auth is not implemented yet, so queries stay scoped to the demo user; the `userId` filter only adds a safeguard
-- Left out on purpose:
-  - Mobile sidebar starting open, and `inert` on the closed sidebar: behavior changes, better as their own fix
-  - Limit on pinned items, a `position` column for type order, seeding pinned/favorite data: these change data or the schema
-- Dropped the icon consistency change: `const Icon = getTypeIcon(...)` at the top of `ItemCard` fails the `react-hooks/static-components` lint rule, so `createElement` there is intentional
-- Dynamic inline `style` for database colors stays, per the coding standards
 
 ## History
 
@@ -50,3 +29,4 @@ Low-risk cleanups from the code-reviewer findings. No visual redesign, no schema
 - **Seed Data**: added `prisma/seed.ts` (7 system item types with Lucide icon names, the `demo@devstash.io` user hashed with bcryptjs, and 5 collections with 18 items per `context/features/seed-spec.md`), safe to re-run; added `scripts/test-db.ts` (`npm run db:test`); keyed `type-icons.ts` and mock data by Lucide component name. Build and lint pass; merged to `main`
 - **Dashboard Database Data**: replaced the dashboard mock data with Neon via Prisma. Added `src/lib/db/` (collections, items, demo user lookup); collection cards and sidebar dots use the most-used item type color; item cards use their type icon/color with tags, pin and favorite; Pinned and sidebar Favorites hide when empty; all stats come from the database; sidebar lists system types with counts linking to `/items/[slug]` and a "View all collections" link to a stub `/collections` page. Queries are scoped to the demo user until auth exists; the sidebar user area is still mock data. Build and lint pass; merged to `main`
 - **Add Pro Badge to Sidebar**: added a subtle outline shadcn `Badge` reading `PRO` right after the File and Image type names in the sidebar (matched by slug via `PRO_TYPE_SLUGS`); display only, no access restriction. Build and lint pass; merged to `main`
+- **Code Review Quick Wins**: low-risk cleanups from the code-reviewer findings. Removed the unused Geist fonts, added `ItemCardProps`/`TopBarProps`, scoped `getTypeCountsByCollection` by `userId` and skipped the query for an empty list, pluralized collection counts, hid empty descriptions, trimmed `mock-data.ts` to `mockUser`, replaced the inline home page style, and made `prisma.ts` throw when `DATABASE_URL` is missing. Kept `createElement` in `ItemCard` because the `react-hooks/static-components` lint rule rejects the alternative. Build and lint pass; merged to `main`
