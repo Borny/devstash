@@ -1,20 +1,41 @@
-# Current Feature
+# Current Feature: Code Review Quick Wins
 
 <!-- Feature Name -->
+
+Code Review Quick Wins
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+Completed
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+Low-risk cleanups from the code-reviewer findings. No visual redesign, no schema changes, no behavior changes beyond the small text/spacing fixes listed.
+
+- Remove the unused `Geist` and `Geist_Mono` fonts from `src/app/layout.tsx`
+- Add `ItemCardProps` and `TopBarProps` interfaces in `item-card.tsx` and `top-bar.tsx` instead of inline prop types
+- In `getTypeCountsByCollection` (`src/lib/db/collections.ts`), also filter by `userId` and return an empty map early when there are no collection IDs, so no query runs on an empty list
+- Pluralize the collection card count ("1 item" / "2 items")
+- Only render the description `<p>` in collection and item cards when a description exists
+- Trim `src/lib/mock-data.ts` to `mockUser` and its type (the rest is unused since the dashboard reads from the database)
+- Replace the inline `style={{ color: "red" }}` in `src/app/page.tsx` with a Tailwind class
+- Throw a clear error in `src/lib/prisma.ts` when `DATABASE_URL` is missing
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- The review found no N+1 queries. The closest issue is the empty-list case in `getTypeCountsByCollection` above
+- Auth is not implemented yet, so queries stay scoped to the demo user; the `userId` filter only adds a safeguard
+- Left out on purpose:
+  - Mobile sidebar starting open, and `inert` on the closed sidebar: behavior changes, better as their own fix
+  - Limit on pinned items, a `position` column for type order, seeding pinned/favorite data: these change data or the schema
+- Dropped the icon consistency change: `const Icon = getTypeIcon(...)` at the top of `ItemCard` fails the `react-hooks/static-components` lint rule, so `createElement` there is intentional
+- Dynamic inline `style` for database colors stays, per the coding standards
 
 ## History
 

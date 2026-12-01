@@ -7,7 +7,11 @@ import { formatDate } from "@/lib/format";
 import { getTypeIcon } from "@/lib/type-icons";
 import type { DashboardItem } from "@/types/items";
 
-export function ItemCard({ item }: { item: DashboardItem }) {
+interface ItemCardProps {
+  item: DashboardItem;
+}
+
+export function ItemCard({ item }: ItemCardProps) {
   const color = item.type.color ?? undefined;
 
   return (
@@ -30,7 +34,9 @@ export function ItemCard({ item }: { item: DashboardItem }) {
               <Star className="size-3.5 shrink-0 fill-amber-400 text-amber-400" />
             )}
           </div>
-          <p className="text-sm text-muted-foreground">{item.description}</p>
+          {item.description && (
+            <p className="text-sm text-muted-foreground">{item.description}</p>
+          )}
           {item.tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {item.tags.map((tag) => (

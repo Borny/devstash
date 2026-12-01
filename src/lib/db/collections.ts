@@ -6,10 +6,16 @@ import type {
 } from "@/types/collections";
 
 // Item counts per type for each collection, most-used type first
-async function getTypeCountsByCollection(collectionIds: string[]) {
+async function getTypeCountsByCollection(
+  userId: string,
+  collectionIds: string[],
+) {
+  const byCollection = new Map<string, CollectionItemType[]>();
+  if (collectionIds.length === 0) return byCollection;
+
   const counts = await prisma.item.groupBy({
     by: ["collectionId", "typeId"],
-    where: { collectionId: { in: collectionIds } },
+    where: { userId, collectionId: { in: collectionIds } },
     _count: { _all: true },
   });
 
@@ -19,7 +25,6 @@ async function getTypeCountsByCollection(collectionIds: string[]) {
   });
   const typesById = new Map(types.map((type) => [type.id, type]));
 
-  const byCollection = new Map<string, CollectionItemType[]>();
   for (const { collectionId, typeId, _count } of counts) {
     const type = typesById.get(typeId);
     if (!collectionId || !type) continue;
@@ -60,6 +65,7 @@ async function getCollectionSummaries(
   });
 
   const typesByCollection = await getTypeCountsByCollection(
+    userId,
     collections.map((collection) => collection.id),
   );
 
