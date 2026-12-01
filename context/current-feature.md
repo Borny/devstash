@@ -1,36 +1,20 @@
-# Current Feature: Auth Setup - NextAuth + GitHub Provider
+# Current Feature
+
+<!-- Feature Name -->
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- Install NextAuth v5 (`next-auth@beta`) and `@auth/prisma-adapter`
-- Use the split auth config pattern for edge compatibility:
-  - `src/auth.config.ts`: edge-compatible config (providers only, no adapter)
-  - `src/auth.ts`: full config with Prisma adapter and `session: { strategy: 'jwt' }`
-- Add the GitHub OAuth provider
-- Add `src/app/api/auth/[...nextauth]/route.ts` exporting the handlers from `auth.ts`
-- Protect `/dashboard/*` with `src/proxy.ts` (Next.js 16 proxy), redirecting unauthenticated users to sign-in
-- Extend the Session type with `user.id` in `src/types/next-auth.d.ts`
-- Use NextAuth's default sign-in page (no custom `pages.signIn`)
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: `context/features/auth-spec-files/auth-phase-1-spec.md`
-- Verify the latest config and conventions with Context7 before implementing
-- Use `next-auth@beta`; `@latest` installs v4
-- Proxy file lives at `src/proxy.ts` (same level as `app/`) and uses a named export: `export const proxy = auth(...)`, not a default export
-- Env vars: `AUTH_SECRET`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`
-- Testing: visit `/dashboard` → redirected to sign-in → "Sign in with GitHub" → redirected back to `/dashboard`
-- References: <https://authjs.dev/getting-started/installation#edge-compatibility>, <https://authjs.dev/getting-started/adapters/prisma>
 
 ## History
 
@@ -46,3 +30,4 @@ In Progress
 - **Dashboard Database Data**: replaced the dashboard mock data with Neon via Prisma. Added `src/lib/db/` (collections, items, demo user lookup); collection cards and sidebar dots use the most-used item type color; item cards use their type icon/color with tags, pin and favorite; Pinned and sidebar Favorites hide when empty; all stats come from the database; sidebar lists system types with counts linking to `/items/[slug]` and a "View all collections" link to a stub `/collections` page. Queries are scoped to the demo user until auth exists; the sidebar user area is still mock data. Build and lint pass; merged to `main`
 - **Add Pro Badge to Sidebar**: added a subtle outline shadcn `Badge` reading `PRO` right after the File and Image type names in the sidebar (matched by slug via `PRO_TYPE_SLUGS`); display only, no access restriction. Build and lint pass; merged to `main`
 - **Code Review Quick Wins**: low-risk cleanups from the code-reviewer findings. Removed the unused Geist fonts, added `ItemCardProps`/`TopBarProps`, scoped `getTypeCountsByCollection` by `userId` and skipped the query for an empty list, pluralized collection counts, hid empty descriptions, trimmed `mock-data.ts` to `mockUser`, replaced the inline home page style, and made `prisma.ts` throw when `DATABASE_URL` is missing. Kept `createElement` in `ItemCard` because the `react-hooks/static-components` lint rule rejects the alternative. Build and lint pass; merged to `main`
+- **Auth Setup - NextAuth + GitHub Provider**: added NextAuth v5 (`next-auth@beta`) with `@auth/prisma-adapter` using the split config pattern (edge-safe `src/auth.config.ts` with the GitHub provider; `src/auth.ts` with the Prisma adapter, JWT sessions and `user.id` on the session), the `/api/auth/[...nextauth]` route handlers, and `src/proxy.ts` redirecting unauthenticated `/dashboard/*` requests to the default sign-in page with a `callbackUrl`. Session/JWT types augmented in `src/types/next-auth.d.ts` (JWT via `@auth/core/jwt`). Dashboard data is still scoped to the demo user. Build and lint pass; merged to `main`
