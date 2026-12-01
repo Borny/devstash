@@ -1,20 +1,40 @@
-# Current Feature
-
-<!-- Feature Name -->
+# Current Feature: Auth Credentials - Email/Password Provider
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- Add a Credentials provider for email/password sign-in alongside GitHub
+- `auth.config.ts`: add the Credentials provider with an `authorize: () => null` placeholder (edge-safe)
+- `auth.ts`: override the Credentials provider with real bcryptjs validation against the user's stored password
+- Ensure `User.password` exists (add via migration only if missing)
+- Add `POST /api/auth/register` accepting `name`, `email`, `password`, `confirmPassword`:
+  - Validate the passwords match
+  - Reject an email that already exists
+  - Hash the password with bcryptjs and create the user
+  - Return a success/error JSON response
+- GitHub OAuth keeps working
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- Spec: `context/features/auth-spec-files/auth-phase-2-spec.md`
+- `User.password String?` is already in the schema, so no migration should be needed
+- bcryptjs is already installed (used by `prisma/seed.ts`)
+- Coding standards say to validate inputs with Zod, which isn't installed yet
+- Testing:
+  1. Register via curl: `POST /api/auth/register` with `{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}`
+  2. Go to `/api/auth/signin` and sign in with email/password
+  3. Verify the redirect to `/dashboard`
+  4. Verify GitHub OAuth still works
+- Reference: <https://authjs.dev/getting-started/authentication/credentials>
 
 ## History
 
