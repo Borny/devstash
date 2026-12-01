@@ -1,40 +1,18 @@
-# Current Feature: Auth Credentials - Email/Password Provider
+# Current Feature
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- Add a Credentials provider for email/password sign-in alongside GitHub
-- `auth.config.ts`: add the Credentials provider with an `authorize: () => null` placeholder (edge-safe)
-- `auth.ts`: override the Credentials provider with real bcryptjs validation against the user's stored password
-- Ensure `User.password` exists (add via migration only if missing)
-- Add `POST /api/auth/register` accepting `name`, `email`, `password`, `confirmPassword`:
-  - Validate the passwords match
-  - Reject an email that already exists
-  - Hash the password with bcryptjs and create the user
-  - Return a success/error JSON response
-- GitHub OAuth keeps working
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Spec: `context/features/auth-spec-files/auth-phase-2-spec.md`
-- `User.password String?` is already in the schema, so no migration should be needed
-- bcryptjs is already installed (used by `prisma/seed.ts`)
-- Coding standards say to validate inputs with Zod, which isn't installed yet
-- Testing:
-  1. Register via curl: `POST /api/auth/register` with `{"name":"Test","email":"test@test.com","password":"password123","confirmPassword":"password123"}`
-  2. Go to `/api/auth/signin` and sign in with email/password
-  3. Verify the redirect to `/dashboard`
-  4. Verify GitHub OAuth still works
-- Reference: <https://authjs.dev/getting-started/authentication/credentials>
 
 ## History
 
@@ -51,3 +29,4 @@ In Progress
 - **Add Pro Badge to Sidebar**: added a subtle outline shadcn `Badge` reading `PRO` right after the File and Image type names in the sidebar (matched by slug via `PRO_TYPE_SLUGS`); display only, no access restriction. Build and lint pass; merged to `main`
 - **Code Review Quick Wins**: low-risk cleanups from the code-reviewer findings. Removed the unused Geist fonts, added `ItemCardProps`/`TopBarProps`, scoped `getTypeCountsByCollection` by `userId` and skipped the query for an empty list, pluralized collection counts, hid empty descriptions, trimmed `mock-data.ts` to `mockUser`, replaced the inline home page style, and made `prisma.ts` throw when `DATABASE_URL` is missing. Kept `createElement` in `ItemCard` because the `react-hooks/static-components` lint rule rejects the alternative. Build and lint pass; merged to `main`
 - **Auth Setup - NextAuth + GitHub Provider**: added NextAuth v5 (`next-auth@beta`) with `@auth/prisma-adapter` using the split config pattern (edge-safe `src/auth.config.ts` with the GitHub provider; `src/auth.ts` with the Prisma adapter, JWT sessions and `user.id` on the session), the `/api/auth/[...nextauth]` route handlers, and `src/proxy.ts` redirecting unauthenticated `/dashboard/*` requests to the default sign-in page with a `callbackUrl`. Session/JWT types augmented in `src/types/next-auth.d.ts` (JWT via `@auth/core/jwt`). Dashboard data is still scoped to the demo user. Build and lint pass; merged to `main`
+- **Auth Credentials - Email/Password Provider**: added the NextAuth Credentials provider (edge-safe placeholder `authorize` in `src/auth.config.ts`, overridden in `src/auth.ts` with bcryptjs validation against `User.password`; OAuth-only users without a password are rejected) and `POST /api/auth/register` (Zod validation, matching passwords, lowercased email, 409 on duplicates including the create race, bcrypt hash with 12 rounds, `{ success, data, error }` JSON). Installed `zod` (v4); added `src/lib/password.ts` and `src/lib/validations/auth.ts`. No migration needed. Tested register, sign-in redirect to `/dashboard`, wrong password, and GitHub redirect. Build and lint pass; merged to `main`
