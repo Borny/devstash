@@ -63,6 +63,14 @@ export function SignInForm({ callbackUrl, notice, initialError }: SignInFormProp
           autoComplete="current-password"
           required
         />
+        <div className="-mt-2 text-right">
+          <Link
+            href="/forgot-password"
+            className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? "Signing in..." : "Sign in"}
         </Button>

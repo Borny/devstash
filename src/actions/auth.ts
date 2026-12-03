@@ -1,12 +1,19 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { AuthError, CredentialsSignin } from "next-auth";
+import { z } from "zod";
 
 import { signIn, signOut } from "@/auth";
 import { EMAIL_NOT_VERIFIED } from "@/lib/auth-errors";
 import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
-import { signInSchema } from "@/lib/validations/auth";
+import { resetPassword, sendPasswordReset, wasResetRecentlySent } from "@/lib/password-reset";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  signInSchema,
+} from "@/lib/validations/auth";
 import { sendVerification, wasRecentlySent } from "@/lib/verification";
 
 const DEFAULT_REDIRECT = "/dashboard";
@@ -19,6 +26,16 @@ export interface SignInState {
 
 export interface ResendState {
   message?: string;
+}
+
+export interface ForgotPasswordState {
+  message?: string;
+  error?: string;
+}
+
+export interface ResetPasswordState {
+  error?: string;
+  fieldErrors?: { password?: string; confirmPassword?: string };
 }
 
 // Only allow same-site relative paths, so callbackUrl can't redirect off-site.
@@ -91,6 +108,67 @@ export async function resendVerificationEmail(
 
   await sendVerification(email.data);
   return reply;
+}
+
+export async function requestPasswordReset(
+  _prevState: ForgotPasswordState,
+  formData: FormData,
+): Promise<ForgotPasswordState> {
+  const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  // Same reply whatever the outcome, so this can't be used to probe for accounts.
+  const reply = { message: "If an account exists for that email, a reset link is on its way." };
+  const { email } = parsed.data;
+
+  try {
+    const user = await prisma.user.findUnique({ where: { email }, select: { password: true } });
+    // OAuth-only accounts have no password to reset.
+    if (!user?.password) return reply;
+    if (await wasResetRecentlySent(email)) return reply;
+    await sendPasswordReset(email);
+  } catch (error) {
+    console.error("Password reset request failed", error);
+  }
+  return reply;
+}
+
+const RESET_ERRORS = {
+  expired: "This reset link has expired. Request a new one.",
+  invalid: "This reset link is invalid or has already been used.",
+} as const;
+
+export async function resetPasswordWithToken(
+  _prevState: ResetPasswordState,
+  formData: FormData,
+): Promise<ResetPasswordState> {
+  const parsed = resetPasswordSchema.safeParse({
+    token: formData.get("token"),
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+  if (!parsed.success) {
+    const { fieldErrors, formErrors } = z.flattenError(parsed.error);
+    if (fieldErrors.token) return { error: RESET_ERRORS.invalid };
+    return {
+      error: formErrors[0],
+      fieldErrors: {
+        password: fieldErrors.password?.[0],
+        confirmPassword: fieldErrors.confirmPassword?.[0],
+      },
+    };
+  }
+
+  let result;
+  try {
+    result = await resetPassword(parsed.data.token, parsed.data.password);
+  } catch (error) {
+    console.error("Password reset failed", error);
+    return { error: "Something went wrong. Please try again." };
+  }
+  if (result !== "reset") return { error: RESET_ERRORS[result] };
+
+  redirect("/sign-in?reset=1");
 }
 
 export async function signOutUser() {

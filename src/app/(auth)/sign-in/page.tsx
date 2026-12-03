@@ -15,6 +15,7 @@ const AUTH_ERRORS: Record<string, string> = {
 
 function getNotice(params: Record<string, string | string[] | undefined>) {
   if (first(params.verified)) return "Email verified. You can sign in now.";
+  if (first(params.reset)) return "Password updated. You can sign in with your new password.";
   if (first(params.registered)) {
     if (!isEmailVerificationEnabled()) return "Account created. You can sign in now.";
     return first(params.emailSent) === "0"
