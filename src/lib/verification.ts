@@ -1,22 +1,16 @@
-import { createHash, randomBytes } from "node:crypto";
-
 import { getAppUrl } from "@/lib/app-url";
 import { sendVerificationEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { generateToken, hashToken, PASSWORD_RESET_PREFIX } from "@/lib/tokens";
 
 const TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 
 export type VerifyResult = "verified" | "expired" | "invalid";
 
-// Only the hash is stored, so a database leak doesn't expose working links.
-function hashToken(token: string) {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 // Replaces any earlier token for this email and emails a fresh link.
 export async function sendVerification(email: string): Promise<boolean> {
-  const token = randomBytes(32).toString("hex");
+  const token = generateToken();
 
   await prisma.$transaction([
     prisma.verificationToken.deleteMany({ where: { identifier: email } }),
@@ -47,7 +41,8 @@ export async function wasRecentlySent(email: string): Promise<boolean> {
 
 export async function verifyEmailToken(token: string): Promise<VerifyResult> {
   const record = await prisma.verificationToken.findFirst({
-    where: { token: hashToken(token) },
+    // Skip password reset tokens, so a reset link can't verify an email.
+    where: { token: hashToken(token), NOT: { identifier: { startsWith: PASSWORD_RESET_PREFIX } } },
   });
   if (!record) return "invalid";
 
