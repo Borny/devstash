@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { TopBar } from "@/components/dashboard/top-bar";
-import type { SidebarData } from "@/types/dashboard";
+import type { SidebarData, SidebarUser } from "@/types/dashboard";
 
 interface DashboardShellProps {
   sidebarData: SidebarData;
+  user: SidebarUser;
   children: React.ReactNode;
 }
 
-export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
+export function DashboardShell({ sidebarData, user, children }: DashboardShellProps) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
@@ -20,6 +21,7 @@ export function DashboardShell({ sidebarData, children }: DashboardShellProps) {
       <div className="flex flex-1">
         <Sidebar
           data={sidebarData}
+          user={user}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />

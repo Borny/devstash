@@ -13,3 +13,11 @@ export const getDemoUserId = cache(async (): Promise<string | null> => {
   });
   return user?.id ?? null;
 });
+
+// Profile fields for the signed-in user, read fresh so edits show without re-signing in.
+export const getUserProfile = cache(async (userId: string) => {
+  return prisma.user.findUnique({
+    where: { id: userId },
+    select: { name: true, email: true, image: true },
+  });
+});
