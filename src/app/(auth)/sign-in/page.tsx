@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { isEmailVerificationEnabled } from "@/lib/email-verification";
 
 export const metadata: Metadata = { title: "Sign in | DevStash" };
 
@@ -15,6 +16,7 @@ const AUTH_ERRORS: Record<string, string> = {
 function getNotice(params: Record<string, string | string[] | undefined>) {
   if (first(params.verified)) return "Email verified. You can sign in now.";
   if (first(params.registered)) {
+    if (!isEmailVerificationEnabled()) return "Account created. You can sign in now.";
     return first(params.emailSent) === "0"
       ? "Account created, but we couldn't send the verification email. Sign in to request a new link."
       : "Account created. Check your email for a link to verify your account.";

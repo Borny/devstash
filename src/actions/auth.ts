@@ -4,6 +4,7 @@ import { AuthError, CredentialsSignin } from "next-auth";
 
 import { signIn, signOut } from "@/auth";
 import { EMAIL_NOT_VERIFIED } from "@/lib/auth-errors";
+import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
 import { signInSchema } from "@/lib/validations/auth";
 import { sendVerification, wasRecentlySent } from "@/lib/verification";
@@ -75,6 +76,8 @@ export async function resendVerificationEmail(
 ): Promise<ResendState> {
   // Same reply whatever the outcome, so this can't be used to probe for accounts.
   const reply = { message: "If that account needs verifying, a new link is on its way." };
+
+  if (!isEmailVerificationEnabled()) return reply;
 
   const email = signInSchema.shape.email.safeParse(formData.get("email"));
   if (!email.success) return reply;

@@ -1,5 +1,6 @@
 import { Prisma } from "@/generated/prisma/client";
 import { hashPassword } from "@/lib/password";
+import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations/auth";
 import { sendVerification } from "@/lib/verification";
@@ -51,6 +52,9 @@ export async function POST(request: Request) {
 
   // The account exists either way; if sending fails the user can request a new link.
   let emailSent = false;
+  if (!isEmailVerificationEnabled()) {
+    return json({ success: true, data: { ...user, emailSent } }, 201);
+  }
   try {
     emailSent = await sendVerification(user.email);
   } catch (error) {
