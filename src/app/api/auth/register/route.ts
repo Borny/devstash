@@ -2,6 +2,12 @@ import { Prisma } from "@/generated/prisma/client";
 import { hashPassword } from "@/lib/password";
 import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
+import {
+  checkRateLimit,
+  getClientIp,
+  retryAfterMinutes,
+  tooManyAttemptsMessage,
+} from "@/lib/rate-limit";
 import { registerSchema } from "@/lib/validations/auth";
 import { sendVerification } from "@/lib/verification";
 
@@ -11,8 +17,8 @@ interface RegisterResponse {
   error?: string;
 }
 
-function json(body: RegisterResponse, status: number) {
-  return Response.json(body, { status });
+function json(body: RegisterResponse, status: number, init?: ResponseInit) {
+  return Response.json(body, { ...init, status });
 }
 
 export async function POST(request: Request) {
@@ -29,6 +35,13 @@ export async function POST(request: Request) {
   }
 
   const { name, email, password } = parsed.data;
+
+  const limit = await checkRateLimit("register", await getClientIp());
+  if (!limit.success) {
+    return json({ success: false, error: tooManyAttemptsMessage(limit.reset) }, 429, {
+      headers: { "Retry-After": String(retryAfterMinutes(limit.reset) * 60) },
+    });
+  }
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (existing) {
