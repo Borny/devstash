@@ -13,6 +13,7 @@ type FieldErrors = Partial<Record<keyof RegisterInput, string>>;
 
 interface RegisterResponse {
   success: boolean;
+  data?: { emailSent: boolean };
   error?: string;
 }
 
@@ -49,7 +50,7 @@ export function RegisterForm() {
         setPending(false);
         return;
       }
-      router.push("/sign-in?registered=1");
+      router.push(`/sign-in?registered=1${result.data?.emailSent === false ? "&emailSent=0" : ""}`);
     } catch {
       setFormError("Something went wrong. Please try again.");
       setPending(false);

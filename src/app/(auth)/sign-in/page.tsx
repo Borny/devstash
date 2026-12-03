@@ -8,7 +8,19 @@ export const metadata: Metadata = { title: "Sign in | DevStash" };
 const AUTH_ERRORS: Record<string, string> = {
   OAuthAccountNotLinked: "That email is already registered with a different sign-in method.",
   AccessDenied: "Access denied.",
+  VerificationExpired: "That verification link has expired. Sign in to get a new one.",
+  VerificationInvalid: "That verification link is invalid or has already been used.",
 };
+
+function getNotice(params: Record<string, string | string[] | undefined>) {
+  if (first(params.verified)) return "Email verified. You can sign in now.";
+  if (first(params.registered)) {
+    return first(params.emailSent) === "0"
+      ? "Account created, but we couldn't send the verification email. Sign in to request a new link."
+      : "Account created. Check your email for a link to verify your account.";
+  }
+  return undefined;
+}
 
 function first(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -26,7 +38,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       </div>
       <SignInForm
         callbackUrl={first(params.callbackUrl) ?? "/dashboard"}
-        notice={first(params.registered) ? "Account created. You can sign in now." : undefined}
+        notice={getNotice(params)}
         initialError={
           error ? (AUTH_ERRORS[error] ?? "Sign in failed. Please try again.") : undefined
         }
