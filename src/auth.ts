@@ -4,6 +4,7 @@ import Credentials from "next-auth/providers/credentials";
 
 import authConfig from "@/auth.config";
 import { EmailNotVerifiedError } from "@/lib/auth-errors";
+import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { signInSchema } from "@/lib/validations/auth";
@@ -24,7 +25,7 @@ const credentialsProvider = Credentials({
     const valid = await verifyPassword(password, user.password);
     if (!valid) return null;
     // Checked after the password so the response doesn't reveal unverified accounts.
-    if (!user.emailVerified) throw new EmailNotVerifiedError();
+    if (isEmailVerificationEnabled() && !user.emailVerified) throw new EmailNotVerifiedError();
 
     return { id: user.id, email: user.email, name: user.name, image: user.image };
   },
