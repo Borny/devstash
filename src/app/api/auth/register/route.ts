@@ -2,10 +2,11 @@ import { Prisma } from "@/generated/prisma/client";
 import { hashPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { registerSchema } from "@/lib/validations/auth";
+import { sendVerification } from "@/lib/verification";
 
 interface RegisterResponse {
   success: boolean;
-  data?: { id: string; email: string; name: string | null };
+  data?: { id: string; email: string; name: string | null; emailSent: boolean };
   error?: string;
 }
 
@@ -33,12 +34,12 @@ export async function POST(request: Request) {
     return json({ success: false, error: "An account with this email already exists" }, 409);
   }
 
+  let user;
   try {
-    const user = await prisma.user.create({
+    user = await prisma.user.create({
       data: { name, email, password: await hashPassword(password) },
       select: { id: true, email: true, name: true },
     });
-    return json({ success: true, data: user }, 201);
   } catch (error) {
     // Another request registered the same email between the check and the create.
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -47,4 +48,13 @@ export async function POST(request: Request) {
     console.error("Registration failed", error);
     return json({ success: false, error: "Registration failed" }, 500);
   }
+
+  // The account exists either way; if sending fails the user can request a new link.
+  let emailSent = false;
+  try {
+    emailSent = await sendVerification(user.email);
+  } catch (error) {
+    console.error("Failed to create verification", error);
+  }
+  return json({ success: true, data: { ...user, emailSent } }, 201);
 }

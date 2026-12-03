@@ -3,7 +3,11 @@
 import { useActionState } from "react";
 import Link from "next/link";
 
-import { signInWithCredentials, signInWithGitHub } from "@/actions/auth";
+import {
+  resendVerificationEmail,
+  signInWithCredentials,
+  signInWithGitHub,
+} from "@/actions/auth";
 import { FormField } from "@/components/auth/form-field";
 import { GitHubIcon } from "@/components/auth/github-icon";
 import { Button } from "@/components/ui/button";
@@ -18,6 +22,7 @@ export function SignInForm({ callbackUrl, notice, initialError }: SignInFormProp
   const [state, formAction, pending] = useActionState(signInWithCredentials, {
     error: initialError,
   });
+  const [resendState, resendAction, resending] = useActionState(resendVerificationEmail, {});
 
   return (
     <div className="space-y-4">
@@ -29,10 +34,28 @@ export function SignInForm({ callbackUrl, notice, initialError }: SignInFormProp
           {state.error}
         </p>
       )}
+      {state.unverifiedEmail && (
+        <form action={resendAction} className="space-y-2">
+          <input type="hidden" name="email" value={state.unverifiedEmail} />
+          <Button type="submit" variant="outline" className="w-full" disabled={resending}>
+            {resending ? "Sending..." : "Resend verification email"}
+          </Button>
+          {resendState.message && (
+            <p className="text-sm text-muted-foreground">{resendState.message}</p>
+          )}
+        </form>
+      )}
 
       <form action={formAction} className="space-y-4">
         <input type="hidden" name="callbackUrl" value={callbackUrl} />
-        <FormField name="email" label="Email" type="email" autoComplete="email" required />
+        <FormField
+          name="email"
+          label="Email"
+          type="email"
+          autoComplete="email"
+          defaultValue={state.unverifiedEmail}
+          required
+        />
         <FormField
           name="password"
           label="Password"

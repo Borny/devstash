@@ -1,18 +1,37 @@
-# Current Feature
+# Current Feature: Email Verification on Register
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- On register, send a verification email through Resend containing a link the user must click
+- Create a single-use verification token with an expiry, stored in the existing `VerificationToken` table
+- Add a verification route that checks the token, sets `User.emailVerified`, deletes the token and redirects to `/sign-in` with a success notice
+- Expired or invalid links show a clear error
+- Block email/password sign-in until the email is verified, and show a "verify your email" message on `/sign-in`
+- After registering, show a "check your email" message instead of the current "account created, sign in now" notice
+- Let users resend the verification email (e.g. from the sign-in error or the check-email message)
+- GitHub sign-in is unaffected
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- `RESEND_API_KEY` is in `.env` and `.env.production`; the `resend` package isn't installed yet
+- Schema already has `User.emailVerified DateTime?` and the NextAuth `VerificationToken` model (`identifier`, `token`, `expires`), so no migration should be needed
+- Store a hash of the token rather than the raw value, and use a crypto-random token
+- Needs new env vars: a sender address (e.g. `EMAIL_FROM`) and the app's base URL for building the link (e.g. `APP_URL` / `AUTH_URL`)
+- Resend without a verified domain can only send from `onboarding@resend.dev`, and only to the Resend account owner's email address. Testing with other addresses needs a verified domain
+- Existing users: the seeded `demo@devstash.io` is already verified; `test@test.com` (from earlier testing) is not and would be locked out until verified
+- Sign-in currently runs through `authorize` in `src/auth.ts` and the `signInWithCredentials` action in `src/actions/auth.ts`; the unverified case needs its own error so the UI can tell it apart from a wrong password
+- Registration is `POST /api/auth/register` (`src/app/api/auth/register/route.ts`); decide what happens if the email fails to send (keep the user and allow resend)
+- Reference: Resend Node SDK docs (via Context7)
 
 ## History
 
