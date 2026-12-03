@@ -5,6 +5,7 @@ import { z } from "zod";
 import { auth, signOut } from "@/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 import { PASSWORD_RESET_PREFIX } from "@/lib/tokens";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validations/auth";
 
@@ -43,6 +44,12 @@ export async function changePassword(
         Object.entries(fieldErrors).map(([key, messages]) => [key, messages?.[0]]),
       ),
     };
+  }
+
+  // Stops a hijacked session from guessing the current password.
+  const limit = await checkRateLimit("changePassword", userId);
+  if (!limit.success) {
+    return { success: false, error: tooManyAttemptsMessage(limit.reset) };
   }
 
   try {

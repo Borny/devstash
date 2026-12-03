@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { SignInForm } from "@/components/auth/sign-in-form";
+import { RATE_LIMITED, SIGN_IN_RATE_LIMITED } from "@/lib/auth-errors";
 import { isEmailVerificationEnabled } from "@/lib/email-verification";
 
 export const metadata: Metadata = { title: "Sign in | DevStash" };
@@ -11,6 +12,7 @@ const AUTH_ERRORS: Record<string, string> = {
   AccessDenied: "Access denied.",
   VerificationExpired: "That verification link has expired. Sign in to get a new one.",
   VerificationInvalid: "That verification link is invalid or has already been used.",
+  RateLimited: SIGN_IN_RATE_LIMITED,
 };
 
 function getNotice(params: Record<string, string | string[] | undefined>) {
@@ -32,7 +34,9 @@ function first(value: string | string[] | undefined) {
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const params = await searchParams;
-  const error = first(params.error);
+  // NextAuth puts the thrown error's code in `code` when it redirects back here.
+  const error =
+    first(params.code) === RATE_LIMITED ? "RateLimited" : first(params.error);
 
   return (
     <div className="space-y-6">

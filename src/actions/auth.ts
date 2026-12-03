@@ -5,9 +5,20 @@ import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
 
 import { signIn, signOut } from "@/auth";
-import { EMAIL_NOT_VERIFIED } from "@/lib/auth-errors";
+import {
+  EMAIL_NOT_VERIFIED,
+  RATE_LIMITED,
+  RateLimitedError,
+  SIGN_IN_RATE_LIMITED,
+} from "@/lib/auth-errors";
 import { isEmailVerificationEnabled } from "@/lib/email-verification";
 import { prisma } from "@/lib/prisma";
+import {
+  checkRateLimit,
+  getClientIp,
+  rateLimitKey,
+  tooManyAttemptsMessage,
+} from "@/lib/rate-limit";
 import { resetPassword, sendPasswordReset, wasResetRecentlySent } from "@/lib/password-reset";
 import {
   forgotPasswordSchema,
@@ -63,6 +74,12 @@ export async function signInWithCredentials(
       redirectTo: getSafeRedirect(formData.get("callbackUrl")),
     });
   } catch (error) {
+    if (error instanceof RateLimitedError) {
+      return { error: tooManyAttemptsMessage(error.reset) };
+    }
+    if (error instanceof CredentialsSignin && error.code === RATE_LIMITED) {
+      return { error: SIGN_IN_RATE_LIMITED };
+    }
     if (error instanceof CredentialsSignin && error.code === EMAIL_NOT_VERIFIED) {
       return {
         error: "Please verify your email before signing in. Check your inbox for the link.",
@@ -99,6 +116,12 @@ export async function resendVerificationEmail(
   const email = signInSchema.shape.email.safeParse(formData.get("email"));
   if (!email.success) return reply;
 
+  const limit = await checkRateLimit(
+    "resendVerification",
+    rateLimitKey(await getClientIp(), email.data),
+  );
+  if (!limit.success) return { message: tooManyAttemptsMessage(limit.reset) };
+
   const user = await prisma.user.findUnique({
     where: { email: email.data },
     select: { password: true, emailVerified: true },
@@ -116,6 +139,9 @@ export async function requestPasswordReset(
 ): Promise<ForgotPasswordState> {
   const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+
+  const limit = await checkRateLimit("forgotPassword", await getClientIp());
+  if (!limit.success) return { error: tooManyAttemptsMessage(limit.reset) };
 
   // Same reply whatever the outcome, so this can't be used to probe for accounts.
   const reply = { message: "If an account exists for that email, a reset link is on its way." };
@@ -158,6 +184,9 @@ export async function resetPasswordWithToken(
       },
     };
   }
+
+  const limit = await checkRateLimit("resetPassword", await getClientIp());
+  if (!limit.success) return { error: tooManyAttemptsMessage(limit.reset) };
 
   let result;
   try {
