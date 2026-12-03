@@ -1,4 +1,7 @@
+import { redirect } from "next/navigation";
 import { connection } from "next/server";
+
+import { auth } from "@/auth";
 
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import {
@@ -6,7 +9,7 @@ import {
   getRecentNonFavoriteCollections,
 } from "@/lib/db/collections";
 import { getSystemItemTypes } from "@/lib/db/items";
-import { getDemoUserId } from "@/lib/db/users";
+import { getDemoUserId, getUserProfile } from "@/lib/db/users";
 import type { SidebarData } from "@/types/dashboard";
 
 async function getSidebarData(): Promise<SidebarData> {
@@ -29,7 +32,19 @@ export default async function DashboardLayout({
 }: LayoutProps<"/dashboard">) {
   // Render per request so the sidebar isn't prerendered with build-time data
   await connection();
-  const sidebarData = await getSidebarData();
+  const session = await auth();
+  if (!session?.user?.id) redirect("/sign-in");
 
-  return <DashboardShell sidebarData={sidebarData}>{children}</DashboardShell>;
+  const [user, sidebarData] = await Promise.all([
+    getUserProfile(session.user.id),
+    getSidebarData(),
+  ]);
+  // The account was deleted after the session was issued.
+  if (!user) redirect("/sign-in");
+
+  return (
+    <DashboardShell sidebarData={sidebarData} user={user}>
+      {children}
+    </DashboardShell>
+  );
 }

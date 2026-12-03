@@ -3,31 +3,23 @@
 import Link from "next/link";
 import { Folder, Star } from "lucide-react";
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-} from "@/components/ui/avatar";
+import { UserMenu } from "@/components/dashboard/user-menu";
 import { Badge } from "@/components/ui/badge";
 import { formatTypeLabel } from "@/lib/format";
-import { mockUser } from "@/lib/mock-data";
 import { getTypeIcon } from "@/lib/type-icons";
 import { cn } from "@/lib/utils";
-import type { SidebarData } from "@/types/dashboard";
+import type { SidebarData, SidebarUser } from "@/types/dashboard";
 
 const PRO_TYPE_SLUGS = new Set(["file", "image"]);
 
-function initials(firstName: string, lastName: string) {
-  return `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toUpperCase();
-}
-
 interface SidebarProps {
   data: SidebarData;
+  user: SidebarUser;
   open: boolean;
   onClose: () => void;
 }
 
-export function Sidebar({ data, open, onClose }: SidebarProps) {
+export function Sidebar({ data, user, open, onClose }: SidebarProps) {
   const { itemTypes, favoriteCollections, recentCollections } = data;
 
   return (
@@ -143,21 +135,8 @@ export function Sidebar({ data, open, onClose }: SidebarProps) {
           </div>
         </div>
 
-        <div className="flex w-64 items-center gap-2 border-t border-border p-4">
-          <Avatar>
-            <AvatarImage src={mockUser.avatar ?? undefined} />
-            <AvatarFallback>
-              {initials(mockUser.firstName, mockUser.lastName)}
-            </AvatarFallback>
-          </Avatar>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">
-              {mockUser.firstName} {mockUser.lastName}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {mockUser.email}
-            </p>
-          </div>
+        <div className="w-64 border-t border-border p-2">
+          <UserMenu user={user} />
         </div>
       </aside>
     </>

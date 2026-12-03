@@ -1,18 +1,55 @@
-# Current Feature
+# Current Feature: Auth UI - Sign In, Register & Sign Out
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- Replace the NextAuth default pages with a custom UI
+- **Sign in page (`/sign-in`)**:
+  - Email and password fields
+  - "Sign in with GitHub" button
+  - Link to the register page
+  - Form validation with error display (including failed sign-in)
+- **Register page (`/register`)**:
+  - Name, email, password and confirm password fields
+  - Validation: passwords match, email format
+  - Submits to `/api/auth/register`
+  - Redirects to `/sign-in` on success
+- **Sidebar bottom user area** (replace `mockUser` with the session user):
+  - Avatar: GitHub `image` if present, otherwise initials from the name ("Brad Traversy" → "BT")
+  - User name
+  - Dropdown (opening upward) on avatar click with a "Sign out" option
+  - Link to `/profile`
+- Reusable avatar component that handles both the image and the initials case
+- Sign out logs the user out and redirects
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- Spec: `context/features/auth-spec-files/auth-phase-3-spec.md`
+- Point NextAuth `pages.signIn` at `/sign-in`, and update `src/proxy.ts`, which currently redirects to `/api/auth/signin`
+- Existing pieces: `/api/auth/register` and the Zod schemas in `src/lib/validations/auth.ts` (reuse them for client-side validation), the shadcn `Avatar`, `Input` and `Button`, and a local `initials()` helper in `sidebar.tsx`
+- No shadcn `dropdown-menu` or `label` component yet; add via the shadcn CLI
+- `/profile` doesn't exist yet
+- Spec ambiguities to settle at start:
+  - "Clicking on the icon should go to /profile" conflicts with "dropdown on avatar click". Plan: the avatar opens the dropdown, and the dropdown has a Profile link plus Sign out
+  - Testing step 4 says "avatar shows in top bar", but the requirements put it at the bottom of the sidebar. Plan: sidebar only
+  - Whether to create a stub `/profile` page so the link resolves
+- Testing:
+  1. `/sign-in` renders the custom page
+  2. GitHub sign-in works
+  3. Email/password sign-in works
+  4. Avatar shows (GitHub image or initials)
+  5. Clicking the avatar opens the dropdown
+  6. "Sign out" logs out and redirects
+  7. `/register` creates an account and redirects to `/sign-in`
 
 ## History
 
