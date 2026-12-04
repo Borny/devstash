@@ -21,5 +21,6 @@ Read the following to get the full context of this project:
 - `npm run build` — production build
 - `npm run start` — serve the production build
 - `npm run lint` — run ESLint (flat config in `eslint.config.mjs`, extends `eslint-config-next` core-web-vitals + typescript)
+- `npm test` — run the Vitest unit tests once (`npm run test:watch` for watch mode; `npx vitest run src/lib/format.test.ts` for a single file)
 
-There is no test suite configured in this project.
+Vitest (`vitest.config.mts`, Node environment, `@/` alias) covers server actions and utilities only, not components. Tests sit next to the code as `*.test.ts` under `src/actions/` and `src/lib/`. Action tests mock `@/auth`, `@/lib/prisma` and other I/O modules with `vi.mock`/`vi.hoisted` (see `src/actions/profile.test.ts`); tests never hit Neon, Upstash or Resend.

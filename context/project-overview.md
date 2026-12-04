@@ -384,7 +384,7 @@ Tag
 | **Payments** | Stripe | [stripe.com](https://stripe.com) | Subscription billing, webhooks |
 | **Monitoring** | Sentry | [sentry.io](https://sentry.io) | Error tracking (Phase 2) |
 | **Code Quality** | ESLint + Prettier | Built-in with Next.js | Linting & formatting |
-| **Testing** | Vitest + React Testing Library | [vitest.dev](https://vitest.dev) | Unit & integration tests (Phase 2) |
+| **Testing** | Vitest | [vitest.dev](https://vitest.dev) | Unit tests for server actions and utilities (no component tests) |
 
 ### Key Dependencies
 

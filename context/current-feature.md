@@ -1,18 +1,29 @@
-# Current Feature
+# Current Feature: Vitest Unit Testing Setup
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-Not Started
+In Progress
 
 ## Goals
 
 <!-- Goals & requirements -->
 
+- Install Vitest and add a `vitest.config.mts` (Node environment, `@/` alias, test files next to the code as `*.test.ts`)
+- Add `npm test` (single run) and `npm run test:watch` scripts
+- Scope: server actions and utilities only (`src/actions`, `src/lib`), no component tests
+- Add starter tests: pure utilities (`format.ts`, auth validation schemas) and one server action with `auth`/Prisma mocked
+- `npm test`, lint and build all pass
+- Update `context/ai-interaction.md` workflow and other docs (CLAUDE.md commands, coding standards) to include testing
+
 ## Notes
 
 <!-- Any extra notes -->
+
+- Docs checked via Context7 (`/vitest-dev/vitest`): Node is the default environment; `vi.mock` + `vi.hoisted` for module mocks.
+- Explicit `@` alias in the config instead of adding `vite-tsconfig-paths`.
+- Actions import `@/auth` (NextAuth) and `@/lib/prisma` (needs `DATABASE_URL`), so action tests must mock those modules; tests never hit the real database or Redis.
 
 ## History
 

@@ -30,6 +30,7 @@ Execute the requested action: $ARGUMENTS
 |--------|-------------|
 | `load` | Load a feature spec or inline description |
 | `start` | Begin implementation, create branch |
+| `test` | Write/update unit tests for new actions and utilities, run `npm test` |
 | `review` | Check goals met, code quality |
 | `explain` | Document what changed and why |
 | `complete` | Commit, push, merge, reset |
