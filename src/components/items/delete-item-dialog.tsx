@@ -57,7 +57,8 @@ export function DeleteItemDialog({
             disabled={disabled}
             title="Delete item"
             aria-label="Delete item"
-            className="text-destructive hover:text-destructive"
+            // The trigger is aria-expanded while the dialog is open; keep it red then too.
+            className="text-destructive hover:text-destructive aria-expanded:bg-destructive/10 aria-expanded:text-destructive"
           />
         }
       >

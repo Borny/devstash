@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatFullDate, formatTypeLabel, getInitials } from "@/lib/format";
+import {
+  formatDate,
+  formatFullDate,
+  formatTypeLabel,
+  formatTypeName,
+  getInitials,
+} from "@/lib/format";
 
 describe("formatDate", () => {
   it("formats as short month and day in UTC", () => {
@@ -15,6 +21,13 @@ describe("formatDate", () => {
 describe("formatFullDate", () => {
   it("includes the year", () => {
     expect(formatFullDate(new Date("2026-12-03T12:00:00Z"))).toBe("Dec 3, 2026");
+  });
+});
+
+describe("formatTypeName", () => {
+  it("capitalizes a lowercase type name without pluralizing", () => {
+    expect(formatTypeName("snippet")).toBe("Snippet");
+    expect(formatTypeName("link")).toBe("Link");
   });
 });
 

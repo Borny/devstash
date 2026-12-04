@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { formatTypeLabel } from "@/lib/format";
+import { formatTypeName } from "@/lib/format";
 import {
   getEditableFields,
   parseTagInput,
@@ -158,14 +158,16 @@ function NewItemForm({
                 disabled={pending}
                 onClick={() => setType(itemType.slug)}
                 className={cn(
-                  selected && "border-primary bg-accent text-accent-foreground",
+                  // dark: too, or the outline variant's dark: border/background win.
+                  selected &&
+                    "border-primary bg-primary/10 text-foreground hover:bg-primary/15 dark:border-primary dark:bg-primary/15 dark:hover:bg-primary/20",
                 )}
               >
                 {createElement(getTypeIcon(itemType.icon ?? ""), {
                   style: { color: itemType.color ?? undefined },
                   "aria-hidden": true,
                 })}
-                {formatTypeLabel(itemType.name)}
+                {formatTypeName(itemType.name)}
               </Button>
             );
           })}
