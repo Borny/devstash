@@ -114,3 +114,34 @@ export async function updateItem(
   refresh();
   return { success: true, data: item };
 }
+
+// Permanently deletes one of the user's items. Its tag links cascade; the tags
+// themselves are kept.
+export async function deleteItem(
+  itemId: string,
+): Promise<ActionState<{ id: string }>> {
+  const session = await auth();
+  if (!session?.user?.id)
+    return { success: false, error: "You need to sign in again." };
+
+  const parsedId = z.string().min(1).safeParse(itemId);
+  if (!parsedId.success) return { success: false, error: "Invalid request." };
+
+  try {
+    // Item pages still show the demo user's data, so delete items for the same user.
+    const userId = await getDemoUserId();
+    if (!userId) return { success: false, error: "Item not found." };
+
+    const { count } = await prisma.item.deleteMany({
+      where: { id: parsedId.data, userId },
+    });
+    if (count === 0) return { success: false, error: "Item not found." };
+  } catch (error) {
+    console.error("Deleting item failed", error);
+    return { success: false, error: "Something went wrong. Please try again." };
+  }
+
+  // Re-render the current page so the card disappears and counts update.
+  refresh();
+  return { success: true, data: { id: parsedId.data } };
+}
