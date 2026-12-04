@@ -12,8 +12,10 @@ import {
   Tag,
   Trash2,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { setItemFavorite, setItemPinned } from "@/actions/items";
+import { ItemEditForm } from "@/components/items/item-edit-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
@@ -46,7 +48,13 @@ export function ItemDrawer({ state, onItemChange }: ItemDrawerProps) {
   }
 
   // Keyed so local action state (copy confirmation, errors) resets per item.
-  return <ItemDetails key={state.item.id} item={state.item} onItemChange={onItemChange} />;
+  return (
+    <ItemDetails
+      key={state.item.id}
+      item={state.item}
+      onItemChange={onItemChange}
+    />
+  );
 }
 
 interface ItemDetailsProps {
@@ -55,7 +63,21 @@ interface ItemDetailsProps {
 }
 
 function ItemDetails({ item, onItemChange }: ItemDetailsProps) {
+  const [editing, setEditing] = useState(false);
   const color = item.type.color ?? undefined;
+
+  if (editing) {
+    return (
+      <ItemEditForm
+        item={item}
+        onCancel={() => setEditing(false)}
+        onSaved={(updated) => {
+          onItemChange(updated);
+          setEditing(false);
+        }}
+      />
+    );
+  }
 
   return (
     <>
@@ -69,17 +91,27 @@ function ItemDetails({ item, onItemChange }: ItemDetailsProps) {
             })}
           </div>
           <div className="min-w-0 space-y-2">
-            <SheetTitle className="text-lg font-semibold break-words">{item.title}</SheetTitle>
+            <SheetTitle className="text-lg font-semibold break-words">
+              {item.title}
+            </SheetTitle>
             <SheetDescription className="sr-only">
               {formatTypeLabel(item.type.name)} item details
             </SheetDescription>
             <div className="flex flex-wrap gap-1.5">
-              <Badge variant="secondary">{formatTypeLabel(item.type.name)}</Badge>
-              {item.language && <Badge variant="outline">{item.language}</Badge>}
+              <Badge variant="secondary">
+                {formatTypeLabel(item.type.name)}
+              </Badge>
+              {item.language && (
+                <Badge variant="outline">{item.language}</Badge>
+              )}
             </div>
           </div>
         </div>
-        <ItemActionBar item={item} onItemChange={onItemChange} />
+        <ItemActionBar
+          item={item}
+          onItemChange={onItemChange}
+          onEdit={() => setEditing(true)}
+        />
       </div>
 
       <div className="space-y-6 p-6">
@@ -155,9 +187,17 @@ function ItemContent({ item }: { item: ItemDetail }) {
 
 const COPY_CONFIRM_MS = 1500;
 
-function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
+const FLAG_MESSAGES = {
+  isFavorite: { on: "Added to favorites", off: "Removed from favorites" },
+  isPinned: { on: "Item pinned", off: "Item unpinned" },
+} as const;
+
+interface ItemActionBarProps extends ItemDetailsProps {
+  onEdit: () => void;
+}
+
+function ItemActionBar({ item, onItemChange, onEdit }: ItemActionBarProps) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const copyText = item.contentType === "url" ? item.url : item.content;
 
@@ -170,15 +210,16 @@ function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
   function toggle(flag: "isFavorite" | "isPinned") {
     const previous = item;
     const value = !item[flag];
-    setError(null);
     // Optimistic: flip right away, roll back if the server refuses.
     onItemChange({ ...item, [flag]: value });
     startTransition(async () => {
       const save = flag === "isFavorite" ? setItemFavorite : setItemPinned;
       const result = await save(item.id, value);
-      if (!result.success) {
+      if (result.success) {
+        toast.success(FLAG_MESSAGES[flag][value ? "on" : "off"]);
+      } else {
         onItemChange(previous);
-        setError(result.error ?? "Something went wrong. Please try again.");
+        toast.error(result.error ?? "Something went wrong. Please try again.");
       }
     });
   }
@@ -189,7 +230,7 @@ function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
       await navigator.clipboard.writeText(copyText);
       setCopied(true);
     } catch {
-      setError("Couldn't copy to the clipboard.");
+      toast.error("Couldn't copy to the clipboard.");
     }
   }
 
@@ -202,7 +243,9 @@ function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
           onClick={() => toggle("isFavorite")}
           disabled={pending}
           aria-pressed={item.isFavorite}
-          className={cn(item.isFavorite && "text-amber-400 hover:text-amber-400")}
+          className={cn(
+            item.isFavorite && "text-amber-400 hover:text-amber-400",
+          )}
         >
           <Star className={cn(item.isFavorite && "fill-amber-400")} />
           Favorite
@@ -217,12 +260,17 @@ function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
           <Pin className={cn(item.isPinned && "fill-current")} />
           {item.isPinned ? "Pinned" : "Pin"}
         </Button>
-        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!copyText}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleCopy}
+          disabled={!copyText}
+        >
           {copied ? <Check /> : <Copy />}
           {copied ? "Copied" : "Copy"}
         </Button>
         <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" size="sm" disabled title="Editing is coming soon">
+          <Button variant="ghost" size="sm" onClick={onEdit} disabled={pending}>
             <Pencil />
             Edit
           </Button>
@@ -238,11 +286,6 @@ function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
           </Button>
         </div>
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

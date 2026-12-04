@@ -1,5 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
+import { getEditableFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
+import type { UpdateItemData } from "@/lib/validations/items";
 import type {
   DashboardItem,
   ItemDetail,
@@ -114,6 +116,50 @@ export async function getItemDetail(
     updatedAt: updatedAt.toISOString(),
     tags: tags.map(({ tag }) => tag.name),
   };
+}
+
+// Updates one of the user's items and returns it as the drawer shows it, or null
+// if it doesn't exist or belongs to someone else. Only the type-specific fields
+// that apply to the item's (unchangeable) type are written. Tags are replaced:
+// the item's links are removed, then each tag is connected or created.
+export async function updateItem(
+  userId: string,
+  id: string,
+  data: UpdateItemData,
+): Promise<ItemDetail | null> {
+  const updated = await prisma.$transaction(async (tx) => {
+    const existing = await tx.item.findFirst({
+      where: { id, userId },
+      select: { type: { select: { slug: true } } },
+    });
+    if (!existing) return false;
+
+    const fields = getEditableFields(existing.type.slug);
+    await tx.itemTag.deleteMany({ where: { itemId: id } });
+    await tx.item.update({
+      where: { id },
+      data: {
+        title: data.title,
+        description: data.description,
+        ...(fields.content && { content: data.content }),
+        ...(fields.language && { language: data.language }),
+        ...(fields.url && { url: data.url }),
+        tags: {
+          create: data.tags.map((name) => ({
+            tag: {
+              connectOrCreate: {
+                where: { userId_name: { userId, name } },
+                create: { userId, name },
+              },
+            },
+          })),
+        },
+      },
+    });
+    return true;
+  });
+
+  return updated ? getItemDetail(userId, id) : null;
 }
 
 // System item types in seed order, with how many items the user has of each
