@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { createItem, type CreateItemState } from "@/actions/items";
+import { CodeEditor } from "@/components/items/code-editor";
 import { Field } from "@/components/items/item-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +24,7 @@ import {
   getEditableFields,
   parseTagInput,
   isCreatableTypeSlug,
+  usesCodeEditor,
   type CreatableTypeSlug,
 } from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
@@ -206,16 +208,25 @@ function NewItemForm({
       {fields.content && (
         <Field label="Content" error={errors.content}>
           {(id, describedBy) => (
-            <Textarea
-              id={id}
-              value={content}
-              onChange={(event) => setContent(event.target.value)}
-              rows={8}
-              spellCheck={false}
-              className="font-mono text-xs"
-              aria-invalid={Boolean(errors.content)}
-              aria-describedby={describedBy}
-            />
+            usesCodeEditor(type) ? (
+              <CodeEditor
+                value={content}
+                language={language}
+                onChange={setContent}
+                ariaLabel="Content"
+              />
+            ) : (
+              <Textarea
+                id={id}
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                rows={8}
+                spellCheck={false}
+                className="font-mono text-xs"
+                aria-invalid={Boolean(errors.content)}
+                aria-describedby={describedBy}
+              />
+            )
           )}
         </Field>
       )}

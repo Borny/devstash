@@ -27,6 +27,12 @@ export interface EditableFields {
   url: boolean;
 }
 
+// Snippets and commands (the types with a language) show their content in the
+// Monaco code editor; other text types use a plain textarea.
+export function usesCodeEditor(typeSlug: string): boolean {
+  return LANGUAGE_TYPES.has(typeSlug);
+}
+
 export function getEditableFields(typeSlug: string): EditableFields {
   return {
     content: CONTENT_TYPES.has(typeSlug),

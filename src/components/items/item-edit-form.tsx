@@ -5,6 +5,7 @@ import { CalendarDays, FolderOpen, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { updateItem, type UpdateItemState } from "@/actions/items";
+import { CodeEditor } from "@/components/items/code-editor";
 import { Field } from "@/components/items/item-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,11 @@ import { Input } from "@/components/ui/input";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { formatFullDate, formatTypeName } from "@/lib/format";
-import { getEditableFields, parseTagInput } from "@/lib/item-fields";
+import {
+  getEditableFields,
+  parseTagInput,
+  usesCodeEditor,
+} from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
 import type { ItemDetail } from "@/types/items";
 
@@ -132,16 +137,25 @@ export function ItemEditForm({ item, onCancel, onSaved }: ItemEditFormProps) {
         {fields.content && (
           <Field label="Content" error={errors.content}>
             {(id, describedBy) => (
-              <Textarea
-                id={id}
-                value={content}
-                onChange={(event) => setContent(event.target.value)}
-                rows={12}
-                spellCheck={false}
-                className="font-mono text-xs"
-                aria-invalid={Boolean(errors.content)}
-                aria-describedby={describedBy}
-              />
+              usesCodeEditor(item.type.slug) ? (
+                <CodeEditor
+                  value={content}
+                  language={language}
+                  onChange={setContent}
+                  ariaLabel="Content"
+                />
+              ) : (
+                <Textarea
+                  id={id}
+                  value={content}
+                  onChange={(event) => setContent(event.target.value)}
+                  rows={12}
+                  spellCheck={false}
+                  className="font-mono text-xs"
+                  aria-invalid={Boolean(errors.content)}
+                  aria-describedby={describedBy}
+                />
+              )
             )}
           </Field>
         )}
