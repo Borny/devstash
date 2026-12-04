@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setItemFavorite, setItemPinned, updateItem } from "@/actions/items";
+import { deleteItem, setItemFavorite, setItemPinned, updateItem } from "@/actions/items";
 import type { ItemDetail } from "@/types/items";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   getDemoUserId: vi.fn(),
   updateMany: vi.fn(),
+  deleteMany: vi.fn(),
   refresh: vi.fn(),
   updateItemRecord: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/db/users", () => ({ getDemoUserId: mocks.getDemoUserId }));
-vi.mock("@/lib/prisma", () => ({ prisma: { item: { updateMany: mocks.updateMany } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { item: { updateMany: mocks.updateMany, deleteMany: mocks.deleteMany } } }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
 vi.mock("@/lib/db/items", () => ({ updateItem: mocks.updateItemRecord }));
 
@@ -21,6 +22,7 @@ beforeEach(() => {
   mocks.auth.mockResolvedValue({ user: { id: "session-user" } });
   mocks.getDemoUserId.mockResolvedValue("demo-user");
   mocks.updateMany.mockResolvedValue({ count: 1 });
+  mocks.deleteMany.mockResolvedValue({ count: 1 });
 });
 
 describe.each([
@@ -178,6 +180,66 @@ describe("updateItem", () => {
     const result = await updateItem("item-1", { title: "New title" });
 
     expect(result).toEqual({ success: false, error: "Something went wrong. Please try again." });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteItem", () => {
+  it("rejects a request without a session", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await deleteItem("item-1");
+
+    expect(result).toEqual({ success: false, error: "You need to sign in again." });
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid id", async () => {
+    const result = await deleteItem("");
+
+    expect(result).toEqual({ success: false, error: "Invalid request." });
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("deletes an item the user owns and refreshes the page", async () => {
+    const result = await deleteItem("item-1");
+
+    expect(mocks.deleteMany).toHaveBeenCalledWith({
+      where: { id: "item-1", userId: "demo-user" },
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(result).toEqual({ success: true, data: { id: "item-1" } });
+  });
+
+  it("reports items that don't exist or belong to someone else", async () => {
+    mocks.deleteMany.mockResolvedValue({ count: 0 });
+
+    const result = await deleteItem("someone-elses-item");
+
+    expect(result).toEqual({ success: false, error: "Item not found." });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("reports a missing demo user as not found", async () => {
+    mocks.getDemoUserId.mockResolvedValue(null);
+
+    const result = await deleteItem("item-1");
+
+    expect(result).toEqual({ success: false, error: "Item not found." });
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it("returns a generic error when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.deleteMany.mockRejectedValue(new Error("connection lost"));
+
+    const result = await deleteItem("item-1");
+
+    expect(result).toEqual({
+      success: false,
+      error: "Something went wrong. Please try again.",
+    });
     expect(mocks.refresh).not.toHaveBeenCalled();
   });
 });

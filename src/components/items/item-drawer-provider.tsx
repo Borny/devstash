@@ -65,6 +65,8 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
     setState({ status: "ready", item });
   }, []);
 
+  const handleItemDeleted = useCallback(() => setOpen(false), []);
+
   const value = useMemo(() => ({ openItem }), [openItem]);
 
   return (
@@ -75,7 +77,11 @@ export function ItemDrawerProvider({ children }: ItemDrawerProviderProps) {
           side="right"
           className="w-full gap-0 overflow-y-auto data-[side=right]:sm:max-w-xl"
         >
-          <ItemDrawer state={state} onItemChange={handleItemChange} />
+          <ItemDrawer
+            state={state}
+            onItemChange={handleItemChange}
+            onItemDeleted={handleItemDeleted}
+          />
         </SheetContent>
       </Sheet>
     </ItemDrawerContext.Provider>

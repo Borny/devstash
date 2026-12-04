@@ -10,11 +10,11 @@ import {
   Pin,
   Star,
   Tag,
-  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { setItemFavorite, setItemPinned } from "@/actions/items";
+import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import { ItemEditForm } from "@/components/items/item-edit-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,9 +33,14 @@ export type ItemDrawerState =
 interface ItemDrawerProps {
   state: ItemDrawerState;
   onItemChange: (item: ItemDetail) => void;
+  onItemDeleted: () => void;
 }
 
-export function ItemDrawer({ state, onItemChange }: ItemDrawerProps) {
+export function ItemDrawer({
+  state,
+  onItemChange,
+  onItemDeleted,
+}: ItemDrawerProps) {
   if (state.status === "loading") return <ItemDrawerSkeleton />;
 
   if (state.status === "error") {
@@ -53,6 +58,7 @@ export function ItemDrawer({ state, onItemChange }: ItemDrawerProps) {
       key={state.item.id}
       item={state.item}
       onItemChange={onItemChange}
+      onItemDeleted={onItemDeleted}
     />
   );
 }
@@ -60,9 +66,10 @@ export function ItemDrawer({ state, onItemChange }: ItemDrawerProps) {
 interface ItemDetailsProps {
   item: ItemDetail;
   onItemChange: (item: ItemDetail) => void;
+  onItemDeleted: () => void;
 }
 
-function ItemDetails({ item, onItemChange }: ItemDetailsProps) {
+function ItemDetails({ item, onItemChange, onItemDeleted }: ItemDetailsProps) {
   const [editing, setEditing] = useState(false);
   const color = item.type.color ?? undefined;
 
@@ -110,6 +117,7 @@ function ItemDetails({ item, onItemChange }: ItemDetailsProps) {
         <ItemActionBar
           item={item}
           onItemChange={onItemChange}
+          onItemDeleted={onItemDeleted}
           onEdit={() => setEditing(true)}
         />
       </div>
@@ -196,7 +204,12 @@ interface ItemActionBarProps extends ItemDetailsProps {
   onEdit: () => void;
 }
 
-function ItemActionBar({ item, onItemChange, onEdit }: ItemActionBarProps) {
+function ItemActionBar({
+  item,
+  onItemChange,
+  onItemDeleted,
+  onEdit,
+}: ItemActionBarProps) {
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
   const copyText = item.contentType === "url" ? item.url : item.content;
@@ -274,16 +287,12 @@ function ItemActionBar({ item, onItemChange, onEdit }: ItemActionBarProps) {
             <Pencil />
             Edit
           </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled
-            title="Deleting is coming soon"
-            aria-label="Delete item"
-            className="text-destructive hover:text-destructive"
-          >
-            <Trash2 />
-          </Button>
+          <DeleteItemDialog
+            itemId={item.id}
+            title={item.title}
+            disabled={pending}
+            onDeleted={onItemDeleted}
+          />
         </div>
       </div>
     </div>
