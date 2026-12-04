@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { setItemFavorite, setItemPinned } from "@/actions/items";
+import { CodeEditor } from "@/components/items/code-editor";
 import { DeleteItemDialog } from "@/components/items/delete-item-dialog";
 import { ItemEditForm } from "@/components/items/item-edit-form";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatFullDate, formatTypeName } from "@/lib/format";
+import { usesCodeEditor } from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
 import { cn } from "@/lib/utils";
 import type { ItemDetail } from "@/types/items";
@@ -183,6 +185,19 @@ function ItemContent({ item }: { item: ItemDetail }) {
   }
 
   if (!item.content) return null;
+
+  if (usesCodeEditor(item.type.slug)) {
+    return (
+      <Section title="Content">
+        <CodeEditor
+          value={item.content}
+          language={item.language}
+          readOnly
+          ariaLabel={`${item.title} content`}
+        />
+      </Section>
+    );
+  }
 
   return (
     <Section title="Content">

@@ -4,6 +4,7 @@ import {
   getEditableFields,
   isCreatableTypeSlug,
   parseTagInput,
+  usesCodeEditor,
 } from "@/lib/item-fields";
 
 describe("getEditableFields", () => {
@@ -43,5 +44,15 @@ describe("isCreatableTypeSlug", () => {
 
   it.each(["file", "image", "custom"])("rejects %s", (slug) => {
     expect(isCreatableTypeSlug(slug)).toBe(false);
+  });
+});
+
+describe("usesCodeEditor", () => {
+  it.each(["snippet", "command"])("is true for %s", (slug) => {
+    expect(usesCodeEditor(slug)).toBe(true);
+  });
+
+  it.each(["prompt", "note", "link", "file"])("is false for %s", (slug) => {
+    expect(usesCodeEditor(slug)).toBe(false);
   });
 });
