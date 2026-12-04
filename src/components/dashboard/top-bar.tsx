@@ -1,14 +1,19 @@
 import Link from "next/link";
-import { PanelLeft, Plus, Search } from "lucide-react";
+import { PanelLeft, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  NewItemDialog,
+  type CreatableItemType,
+} from "@/components/items/new-item-dialog";
 
 interface TopBarProps {
   onToggleSidebar: () => void;
+  creatableTypes: CreatableItemType[];
 }
 
-export function TopBar({ onToggleSidebar }: TopBarProps) {
+export function TopBar({ onToggleSidebar, creatableTypes }: TopBarProps) {
   return (
     <header className="flex h-14 shrink-0 items-center gap-4 border-b border-border px-4">
       <Button
@@ -29,10 +34,7 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
         <Input placeholder="Search items..." className="pl-8" />
       </div>
 
-      <Button className="ml-auto">
-        <Plus data-icon="inline-start" />
-        New Item
-      </Button>
+      <NewItemDialog itemTypes={creatableTypes} />
     </header>
   );
 }

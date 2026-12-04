@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { CREATABLE_TYPE_SLUGS, getEditableFields } from "@/lib/item-fields";
+
 // Optional text: trimmed, and empty becomes null so the column is cleared.
 function optionalText(max: number, message: string) {
   return z
@@ -63,3 +65,16 @@ export const updateItemSchema = z.object({
 
 export type UpdateItemInput = z.input<typeof updateItemSchema>;
 export type UpdateItemData = z.output<typeof updateItemSchema>;
+
+// New items: the update rules plus the type. A link needs a URL; fields that
+// don't apply to the chosen type are dropped by the query.
+export const createItemSchema = updateItemSchema
+  .extend({ type: z.enum(CREATABLE_TYPE_SLUGS, "Choose an item type") })
+  .superRefine((data, ctx) => {
+    if (getEditableFields(data.type).url && !data.url) {
+      ctx.addIssue({ code: "custom", path: ["url"], message: "URL is required" });
+    }
+  });
+
+export type CreateItemInput = z.input<typeof createItemSchema>;
+export type CreateItemData = z.output<typeof createItemSchema>;

@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteItem, setItemFavorite, setItemPinned, updateItem } from "@/actions/items";
+import {
+  createItem,
+  deleteItem,
+  setItemFavorite,
+  setItemPinned,
+  updateItem,
+} from "@/actions/items";
 import type { ItemDetail } from "@/types/items";
 
 const mocks = vi.hoisted(() => ({
@@ -10,13 +16,17 @@ const mocks = vi.hoisted(() => ({
   deleteMany: vi.fn(),
   refresh: vi.fn(),
   updateItemRecord: vi.fn(),
+  createItemRecord: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/db/users", () => ({ getDemoUserId: mocks.getDemoUserId }));
 vi.mock("@/lib/prisma", () => ({ prisma: { item: { updateMany: mocks.updateMany, deleteMany: mocks.deleteMany } } }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
-vi.mock("@/lib/db/items", () => ({ updateItem: mocks.updateItemRecord }));
+vi.mock("@/lib/db/items", () => ({
+  updateItem: mocks.updateItemRecord,
+  createItem: mocks.createItemRecord,
+}));
 
 beforeEach(() => {
   mocks.auth.mockResolvedValue({ user: { id: "session-user" } });
@@ -235,6 +245,87 @@ describe("deleteItem", () => {
     mocks.deleteMany.mockRejectedValue(new Error("connection lost"));
 
     const result = await deleteItem("item-1");
+
+    expect(result).toEqual({
+      success: false,
+      error: "Something went wrong. Please try again.",
+    });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+describe("createItem", () => {
+  beforeEach(() => {
+    mocks.createItemRecord.mockResolvedValue(UPDATED_ITEM);
+  });
+
+  it("rejects a request without a session", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await createItem({ type: "snippet", title: "Hook" });
+
+    expect(result).toEqual({ success: false, error: "You need to sign in again." });
+    expect(mocks.createItemRecord).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors without touching the database", async () => {
+    const result = await createItem({ type: "link", title: "Docs", url: "" });
+
+    expect(result).toEqual({
+      success: false,
+      error: "URL is required",
+      fieldErrors: { url: "URL is required" },
+    });
+    expect(mocks.createItemRecord).not.toHaveBeenCalled();
+  });
+
+  it("rejects types that can't be created", async () => {
+    const result = await createItem({
+      type: "file" as "snippet",
+      title: "Upload",
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.fieldErrors?.type).toBe("Choose an item type");
+    expect(mocks.createItemRecord).not.toHaveBeenCalled();
+  });
+
+  it("creates the item for the demo user, refreshes and returns it", async () => {
+    const result = await createItem({
+      type: "snippet",
+      title: " Hook ",
+      content: "useEffect(() => {})",
+      language: "typescript",
+      tags: ["react", "React"],
+    });
+
+    expect(mocks.createItemRecord).toHaveBeenCalledWith("demo-user", {
+      type: "snippet",
+      title: "Hook",
+      description: null,
+      content: "useEffect(() => {})",
+      language: "typescript",
+      url: null,
+      tags: ["react"],
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(result).toEqual({ success: true, data: UPDATED_ITEM });
+  });
+
+  it("reports a missing type or demo user without refreshing", async () => {
+    mocks.createItemRecord.mockResolvedValue(null);
+
+    const result = await createItem({ type: "note", title: "Note" });
+
+    expect(result).toEqual({ success: false, error: "Couldn't create the item." });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns a generic error when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.createItemRecord.mockRejectedValue(new Error("connection lost"));
+
+    const result = await createItem({ type: "note", title: "Note" });
 
     expect(result).toEqual({
       success: false,

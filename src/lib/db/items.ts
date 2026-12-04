@@ -1,7 +1,10 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { getEditableFields } from "@/lib/item-fields";
 import { prisma } from "@/lib/prisma";
-import type { UpdateItemData } from "@/lib/validations/items";
+import type {
+  CreateItemData,
+  UpdateItemData,
+} from "@/lib/validations/items";
 import type {
   DashboardItem,
   ItemDetail,
@@ -160,6 +163,47 @@ export async function updateItem(
   });
 
   return updated ? getItemDetail(userId, id) : null;
+}
+
+// Creates an item of a system type for the user and returns it as the drawer
+// shows it, or null if the type doesn't exist. Only the type-specific fields
+// that apply to the type are written; tags are connected or created.
+export async function createItem(
+  userId: string,
+  data: CreateItemData,
+): Promise<ItemDetail | null> {
+  const type = await prisma.itemType.findFirst({
+    where: { slug: data.type, isSystem: true },
+    select: { id: true },
+  });
+  if (!type) return null;
+
+  const fields = getEditableFields(data.type);
+  const { id } = await prisma.item.create({
+    data: {
+      title: data.title,
+      description: data.description,
+      contentType: fields.url ? "url" : "text",
+      ...(fields.content && { content: data.content }),
+      ...(fields.language && { language: data.language }),
+      ...(fields.url && { url: data.url }),
+      userId,
+      typeId: type.id,
+      tags: {
+        create: data.tags.map((name) => ({
+          tag: {
+            connectOrCreate: {
+              where: { userId_name: { userId, name } },
+              create: { userId, name },
+            },
+          },
+        })),
+      },
+    },
+    select: { id: true },
+  });
+
+  return getItemDetail(userId, id);
 }
 
 // System item types in seed order, with how many items the user has of each

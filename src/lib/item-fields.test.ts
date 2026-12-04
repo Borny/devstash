@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { getEditableFields, parseTagInput } from "@/lib/item-fields";
+import {
+  getEditableFields,
+  isCreatableTypeSlug,
+  parseTagInput,
+} from "@/lib/item-fields";
 
 describe("getEditableFields", () => {
   it.each([
@@ -29,5 +33,15 @@ describe("parseTagInput", () => {
 
   it("removes duplicates case-insensitively, keeping the first spelling", () => {
     expect(parseTagInput("React, react, REACT, hooks")).toEqual(["React", "hooks"]);
+  });
+});
+
+describe("isCreatableTypeSlug", () => {
+  it.each(["snippet", "prompt", "command", "note", "link"])("accepts %s", (slug) => {
+    expect(isCreatableTypeSlug(slug)).toBe(true);
+  });
+
+  it.each(["file", "image", "custom"])("rejects %s", (slug) => {
+    expect(isCreatableTypeSlug(slug)).toBe(false);
   });
 });

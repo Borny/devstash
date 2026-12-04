@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { ItemDrawerProvider } from "@/components/items/item-drawer-provider";
+import { getCreatableTypes } from "@/components/items/new-item-dialog";
 import { TopBar } from "@/components/dashboard/top-bar";
 import type { SidebarData, SidebarUser } from "@/types/dashboard";
 
@@ -35,7 +36,10 @@ export function DashboardShell({
   return (
     <ItemDrawerProvider>
       <div className="flex h-dvh flex-col">
-        <TopBar onToggleSidebar={toggleSidebar} />
+        <TopBar
+          onToggleSidebar={toggleSidebar}
+          creatableTypes={getCreatableTypes(sidebarData.itemTypes)}
+        />
         <div className="flex min-h-0 flex-1">
           <Sidebar
             data={sidebarData}
