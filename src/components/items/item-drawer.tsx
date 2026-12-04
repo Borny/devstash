@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatFullDate, formatTypeLabel } from "@/lib/format";
+import { formatFullDate, formatTypeName } from "@/lib/format";
 import { getTypeIcon } from "@/lib/type-icons";
 import { cn } from "@/lib/utils";
 import type { ItemDetail } from "@/types/items";
@@ -102,11 +102,11 @@ function ItemDetails({ item, onItemChange, onItemDeleted }: ItemDetailsProps) {
               {item.title}
             </SheetTitle>
             <SheetDescription className="sr-only">
-              {formatTypeLabel(item.type.name)} item details
+              {formatTypeName(item.type.name)} item details
             </SheetDescription>
             <div className="flex flex-wrap gap-1.5">
               <Badge variant="secondary">
-                {formatTypeLabel(item.type.name)}
+                {formatTypeName(item.type.name)}
               </Badge>
               {item.language && (
                 <Badge variant="outline">{item.language}</Badge>

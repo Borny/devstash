@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { formatFullDate, formatTypeLabel } from "@/lib/format";
+import { formatFullDate, formatTypeName } from "@/lib/format";
 import { getEditableFields, parseTagInput } from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
 import type { ItemDetail } from "@/types/items";
@@ -200,7 +200,7 @@ export function ItemEditForm({ item, onCancel, onSaved }: ItemEditFormProps) {
             <dt className="text-muted-foreground">Type</dt>
             <dd>
               <Badge variant="secondary">
-                {formatTypeLabel(item.type.name)}
+                {formatTypeName(item.type.name)}
               </Badge>
             </dd>
           </div>

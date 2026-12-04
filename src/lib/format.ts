@@ -16,9 +16,14 @@ export function formatFullDate(date: Date | string) {
   }).format(new Date(date));
 }
 
-// "snippet" -> "Snippets", for item type names stored in lowercase
+// "snippet" -> "Snippet", for one item's type (names are stored in lowercase)
+export function formatTypeName(name: string) {
+  return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+}
+
+// "snippet" -> "Snippets", for lists of a type (sidebar, usage stats)
 export function formatTypeLabel(name: string) {
-  return `${name.charAt(0).toUpperCase()}${name.slice(1)}s`;
+  return `${formatTypeName(name)}s`;
 }
 
 // "Brad Traversy" -> "BT", "brad" -> "B"
