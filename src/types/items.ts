@@ -15,12 +15,15 @@ export interface DashboardItem {
   tags: string[];
 }
 
-export interface ItemTypeWithCount {
+export interface ItemTypeSummary {
   id: string;
   name: string;
   slug: string;
   icon: string | null;
   color: string | null;
+}
+
+export interface ItemTypeWithCount extends ItemTypeSummary {
   itemCount: number;
 }
 

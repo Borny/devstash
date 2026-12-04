@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Folder, Star } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Folder, LayoutDashboard, Star } from "lucide-react";
 
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { Badge } from "@/components/ui/badge";
@@ -12,36 +13,60 @@ import type { SidebarData, SidebarUser } from "@/types/dashboard";
 
 const PRO_TYPE_SLUGS = new Set(["file", "image"]);
 
+const NAV_LINK_CLASS = "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted";
+const ACTIVE_NAV_LINK_CLASS = "bg-muted font-medium";
+
 interface SidebarProps {
   data: SidebarData;
   user: SidebarUser;
-  open: boolean;
-  onClose: () => void;
+  // Desktop: inline column that collapses. Mobile: overlay drawer, closed by default.
+  desktopOpen: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
 }
 
-export function Sidebar({ data, user, open, onClose }: SidebarProps) {
+export function Sidebar({
+  data,
+  user,
+  desktopOpen,
+  mobileOpen,
+  onCloseMobile,
+}: SidebarProps) {
   const { itemTypes, favoriteCollections, recentCollections } = data;
+  const pathname = usePathname();
+  const isDashboard = pathname === "/dashboard";
 
   return (
     <>
-      {open && (
+      {mobileOpen && (
         <button
           type="button"
           aria-label="Close sidebar"
-          onClick={onClose}
+          onClick={onCloseMobile}
           className="fixed inset-0 z-30 bg-black/50 md:hidden"
         />
       )}
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-x-hidden overflow-y-auto border-r border-border bg-background transition-[width,translate,opacity] duration-300 ease-in-out md:relative md:z-auto md:translate-x-0",
-          open
-            ? "translate-x-0 md:w-64 md:opacity-100"
-            : "-translate-x-full md:w-0 md:overflow-hidden md:border-r-0 md:opacity-0"
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col overflow-hidden border-r border-border bg-background transition-[width,translate,opacity] duration-300 ease-in-out md:relative md:z-auto md:translate-x-0",
+          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          desktopOpen
+            ? "md:w-64 md:opacity-100"
+            : "md:w-0 md:overflow-hidden md:border-r-0 md:opacity-0"
         )}
       >
-        <div className="w-64 flex-1 space-y-6 p-4">
+        <div className="min-h-0 w-64 flex-1 space-y-6 overflow-y-auto p-4">
+          <Link
+            href="/dashboard"
+            aria-current={isDashboard ? "page" : undefined}
+            onClick={onCloseMobile}
+            className={cn(NAV_LINK_CLASS, isDashboard && ACTIVE_NAV_LINK_CLASS)}
+          >
+            <LayoutDashboard className="size-4 text-muted-foreground" />
+            Dashboard
+          </Link>
+
           <div>
             <h2 className="mb-2 px-2 text-xs font-medium uppercase text-muted-foreground">
               Types
@@ -49,11 +74,15 @@ export function Sidebar({ data, user, open, onClose }: SidebarProps) {
             <nav className="flex flex-col gap-0.5">
               {itemTypes.map((type) => {
                 const Icon = getTypeIcon(type.icon ?? "");
+                const href = `/items/${type.slug}`;
+                const isActive = pathname === href;
                 return (
                   <Link
                     key={type.id}
-                    href={`/items/${type.slug}`}
-                    className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-muted"
+                    href={href}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={onCloseMobile}
+                    className={cn(NAV_LINK_CLASS, isActive && ACTIVE_NAV_LINK_CLASS)}
                   >
                     <Icon
                       className="size-4"
@@ -127,6 +156,7 @@ export function Sidebar({ data, user, open, onClose }: SidebarProps) {
               ))}
               <Link
                 href="/collections"
+                onClick={onCloseMobile}
                 className="rounded-lg px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
               >
                 View all collections
@@ -135,7 +165,7 @@ export function Sidebar({ data, user, open, onClose }: SidebarProps) {
           </div>
         </div>
 
-        <div className="w-64 border-t border-border p-2">
+        <div className="w-64 shrink-0 border-t border-border p-2">
           <UserMenu user={user} />
         </div>
       </aside>
