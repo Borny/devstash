@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { setItemFavorite, setItemPinned } from "@/actions/items";
+import { setItemFavorite, setItemPinned, updateItem } from "@/actions/items";
+import type { ItemDetail } from "@/types/items";
 
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   getDemoUserId: vi.fn(),
   updateMany: vi.fn(),
   refresh: vi.fn(),
+  updateItemRecord: vi.fn(),
 }));
 
 vi.mock("@/auth", () => ({ auth: mocks.auth }));
 vi.mock("@/lib/db/users", () => ({ getDemoUserId: mocks.getDemoUserId }));
 vi.mock("@/lib/prisma", () => ({ prisma: { item: { updateMany: mocks.updateMany } } }));
 vi.mock("next/cache", () => ({ refresh: mocks.refresh }));
+vi.mock("@/lib/db/items", () => ({ updateItem: mocks.updateItemRecord }));
 
 beforeEach(() => {
   mocks.auth.mockResolvedValue({ user: { id: "session-user" } });
@@ -83,6 +86,96 @@ describe.each([
     mocks.updateMany.mockRejectedValue(new Error("connection lost"));
 
     const result = await action("item-1", true);
+
+    expect(result).toEqual({ success: false, error: "Something went wrong. Please try again." });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+});
+
+const UPDATED_ITEM: ItemDetail = {
+  id: "item-1",
+  title: "New title",
+  description: null,
+  contentType: "text",
+  content: "console.log(1)",
+  language: "typescript",
+  url: null,
+  isFavorite: false,
+  isPinned: false,
+  createdAt: "2026-12-01T00:00:00.000Z",
+  updatedAt: "2026-12-04T00:00:00.000Z",
+  type: { name: "snippet", slug: "snippet", icon: "Code", color: "#3b82f6" },
+  collection: null,
+  tags: ["react"],
+};
+
+describe("updateItem", () => {
+  beforeEach(() => {
+    mocks.updateItemRecord.mockResolvedValue(UPDATED_ITEM);
+  });
+
+  it("rejects a request without a session", async () => {
+    mocks.auth.mockResolvedValue(null);
+
+    const result = await updateItem("item-1", { title: "New title" });
+
+    expect(result).toEqual({ success: false, error: "You need to sign in again." });
+    expect(mocks.updateItemRecord).not.toHaveBeenCalled();
+  });
+
+  it("returns field errors without touching the database", async () => {
+    const result = await updateItem("item-1", { title: "  ", url: "javascript:alert(1)" });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe("Title is required");
+    expect(result.fieldErrors).toEqual({
+      title: "Title is required",
+      url: "Enter a valid http(s) URL",
+    });
+    expect(mocks.updateItemRecord).not.toHaveBeenCalled();
+  });
+
+  it("rejects an empty item id", async () => {
+    const result = await updateItem("", { title: "New title" });
+
+    expect(result).toEqual({ success: false, error: "Invalid request." });
+  });
+
+  it("saves the parsed data for the demo user and returns the updated item", async () => {
+    const result = await updateItem("item-1", {
+      title: " New title ",
+      description: "",
+      content: "console.log(1)",
+      language: "typescript",
+      tags: ["react", "React", " hooks "],
+    });
+
+    expect(mocks.updateItemRecord).toHaveBeenCalledWith("demo-user", "item-1", {
+      title: "New title",
+      description: null,
+      content: "console.log(1)",
+      language: "typescript",
+      url: null,
+      tags: ["react", "hooks"],
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(result).toEqual({ success: true, data: UPDATED_ITEM });
+  });
+
+  it("reports items that don't exist or belong to someone else", async () => {
+    mocks.updateItemRecord.mockResolvedValue(null);
+
+    const result = await updateItem("someone-elses-item", { title: "New title" });
+
+    expect(result).toEqual({ success: false, error: "Item not found." });
+    expect(mocks.refresh).not.toHaveBeenCalled();
+  });
+
+  it("returns a generic error when the database fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.updateItemRecord.mockRejectedValue(new Error("connection lost"));
+
+    const result = await updateItem("item-1", { title: "New title" });
 
     expect(result).toEqual({ success: false, error: "Something went wrong. Please try again." });
     expect(mocks.refresh).not.toHaveBeenCalled();

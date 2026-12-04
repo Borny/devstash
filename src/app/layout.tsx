@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Barlow_Condensed } from "next/font/google";
 import "./globals.css";
 
+import { Toaster } from "@/components/ui/sonner";
+
 const barlow = Barlow_Condensed({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600"],
@@ -21,6 +23,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
         {children}
+        {/* The app is always dark (no theme provider), so set it explicitly. */}
+        <Toaster theme="dark" richColors closeButton />
       </body>
     </html>
   );

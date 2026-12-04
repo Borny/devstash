@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
+import { toast } from "sonner";
 
 import { changePassword } from "@/actions/profile";
 import { FormField } from "@/components/auth/form-field";
@@ -9,19 +10,15 @@ import { Button } from "@/components/ui/button";
 export function ChangePasswordForm() {
   const [state, formAction, pending] = useActionState(changePassword, {});
 
+  // One toast per submission result; field errors stay next to their inputs.
+  useEffect(() => {
+    if (state.success && state.data) toast.success(state.data.message);
+    else if (state.error) toast.error(state.error);
+  }, [state]);
+
   return (
     // Remount on success so the password fields clear.
     <form key={state.success ? "done" : "editing"} action={formAction} className="space-y-4">
-      {state.error && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          {state.error}
-        </p>
-      )}
-      {state.success && state.data && (
-        <p role="status" className="rounded-md bg-muted px-3 py-2 text-sm">
-          {state.data.message}
-        </p>
-      )}
       <FormField
         name="currentPassword"
         label="Current password"
