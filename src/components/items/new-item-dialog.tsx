@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { createItem, type CreateItemState } from "@/actions/items";
 import { CodeEditor } from "@/components/items/code-editor";
+import { MarkdownEditor } from "@/components/items/markdown-editor";
 import { Field } from "@/components/items/item-field";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import {
   parseTagInput,
   isCreatableTypeSlug,
   usesCodeEditor,
+  usesMarkdownEditor,
   type CreatableTypeSlug,
 } from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
@@ -214,6 +216,15 @@ function NewItemForm({
                 language={language}
                 onChange={setContent}
                 ariaLabel="Content"
+              />
+            ) : usesMarkdownEditor(type) ? (
+              <MarkdownEditor
+                id={id}
+                value={content}
+                onChange={setContent}
+                ariaLabel="Content"
+                invalid={Boolean(errors.content)}
+                describedBy={describedBy}
               />
             ) : (
               <Textarea

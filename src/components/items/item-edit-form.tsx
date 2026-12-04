@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { updateItem, type UpdateItemState } from "@/actions/items";
 import { CodeEditor } from "@/components/items/code-editor";
+import { MarkdownEditor } from "@/components/items/markdown-editor";
 import { Field } from "@/components/items/item-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
   getEditableFields,
   parseTagInput,
   usesCodeEditor,
+  usesMarkdownEditor,
 } from "@/lib/item-fields";
 import { getTypeIcon } from "@/lib/type-icons";
 import type { ItemDetail } from "@/types/items";
@@ -143,6 +145,15 @@ export function ItemEditForm({ item, onCancel, onSaved }: ItemEditFormProps) {
                   language={language}
                   onChange={setContent}
                   ariaLabel="Content"
+                />
+              ) : usesMarkdownEditor(item.type.slug) ? (
+                <MarkdownEditor
+                  id={id}
+                  value={content}
+                  onChange={setContent}
+                  ariaLabel="Content"
+                  invalid={Boolean(errors.content)}
+                  describedBy={describedBy}
                 />
               ) : (
                 <Textarea

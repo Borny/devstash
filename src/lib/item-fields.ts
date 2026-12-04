@@ -4,6 +4,7 @@
 const CONTENT_TYPES = new Set(["snippet", "prompt", "command", "note"]);
 const LANGUAGE_TYPES = new Set(["snippet", "command"]);
 const URL_TYPES = new Set(["link"]);
+const MARKDOWN_TYPES = new Set(["prompt", "note"]);
 
 // Types that can be created from the New Item dialog. File and Image wait for
 // file uploads (R2).
@@ -31,6 +32,11 @@ export interface EditableFields {
 // Monaco code editor; other text types use a plain textarea.
 export function usesCodeEditor(typeSlug: string): boolean {
   return LANGUAGE_TYPES.has(typeSlug);
+}
+
+// Prompts and notes are written in Markdown (Write/Preview editor).
+export function usesMarkdownEditor(typeSlug: string): boolean {
+  return MARKDOWN_TYPES.has(typeSlug);
 }
 
 export function getEditableFields(typeSlug: string): EditableFields {
