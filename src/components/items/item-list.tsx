@@ -1,4 +1,5 @@
 import { ItemCard } from "@/components/dashboard/item-card";
+import { ItemCardTrigger } from "@/components/items/item-card-trigger";
 import type { DashboardItem } from "@/types/items";
 
 interface ItemListProps {
@@ -18,7 +19,9 @@ export function ItemList({ items, typeName }: ItemListProps) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {items.map((item) => (
-        <ItemCard key={item.id} item={item} />
+        <ItemCardTrigger key={item.id} itemId={item.id} title={item.title}>
+          <ItemCard item={item} />
+        </ItemCardTrigger>
       ))}
     </div>
   );

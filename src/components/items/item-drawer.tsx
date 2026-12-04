@@ -1,0 +1,294 @@
+"use client";
+
+import { createElement, useEffect, useState, useTransition } from "react";
+import {
+  CalendarDays,
+  Check,
+  Copy,
+  FolderOpen,
+  Pencil,
+  Pin,
+  Star,
+  Tag,
+  Trash2,
+} from "lucide-react";
+
+import { setItemFavorite, setItemPinned } from "@/actions/items";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { formatFullDate, formatTypeLabel } from "@/lib/format";
+import { getTypeIcon } from "@/lib/type-icons";
+import { cn } from "@/lib/utils";
+import type { ItemDetail } from "@/types/items";
+
+export type ItemDrawerState =
+  | { status: "loading" }
+  | { status: "error"; error: string }
+  | { status: "ready"; item: ItemDetail };
+
+interface ItemDrawerProps {
+  state: ItemDrawerState;
+  onItemChange: (item: ItemDetail) => void;
+}
+
+export function ItemDrawer({ state, onItemChange }: ItemDrawerProps) {
+  if (state.status === "loading") return <ItemDrawerSkeleton />;
+
+  if (state.status === "error") {
+    return (
+      <div className="space-y-2 p-6">
+        <SheetTitle>Item unavailable</SheetTitle>
+        <SheetDescription>{state.error}</SheetDescription>
+      </div>
+    );
+  }
+
+  // Keyed so local action state (copy confirmation, errors) resets per item.
+  return <ItemDetails key={state.item.id} item={state.item} onItemChange={onItemChange} />;
+}
+
+interface ItemDetailsProps {
+  item: ItemDetail;
+  onItemChange: (item: ItemDetail) => void;
+}
+
+function ItemDetails({ item, onItemChange }: ItemDetailsProps) {
+  const color = item.type.color ?? undefined;
+
+  return (
+    <>
+      <div className="space-y-5 border-b border-border p-6 pr-12">
+        <div className="flex items-start gap-3">
+          <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-muted">
+            {createElement(getTypeIcon(item.type.icon ?? ""), {
+              className: "size-5",
+              style: { color },
+              "aria-hidden": true,
+            })}
+          </div>
+          <div className="min-w-0 space-y-2">
+            <SheetTitle className="text-lg font-semibold break-words">{item.title}</SheetTitle>
+            <SheetDescription className="sr-only">
+              {formatTypeLabel(item.type.name)} item details
+            </SheetDescription>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="secondary">{formatTypeLabel(item.type.name)}</Badge>
+              {item.language && <Badge variant="outline">{item.language}</Badge>}
+            </div>
+          </div>
+        </div>
+        <ItemActionBar item={item} onItemChange={onItemChange} />
+      </div>
+
+      <div className="space-y-6 p-6">
+        {item.description && (
+          <Section title="Description">
+            <p className="text-sm">{item.description}</p>
+          </Section>
+        )}
+
+        <ItemContent item={item} />
+
+        {item.tags.length > 0 && (
+          <Section title="Tags" icon={Tag}>
+            <div className="flex flex-wrap gap-1.5">
+              {item.tags.map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {item.collection && (
+          <Section title="Collection" icon={FolderOpen}>
+            <Badge variant="outline">{item.collection.name}</Badge>
+          </Section>
+        )}
+
+        <Section title="Details" icon={CalendarDays}>
+          <dl className="space-y-1.5 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Created</dt>
+              <dd>{formatFullDate(item.createdAt)}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">Updated</dt>
+              <dd>{formatFullDate(item.updatedAt)}</dd>
+            </div>
+          </dl>
+        </Section>
+      </div>
+    </>
+  );
+}
+
+function ItemContent({ item }: { item: ItemDetail }) {
+  if (item.contentType === "url" && item.url) {
+    return (
+      <Section title="URL">
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm break-all text-primary underline-offset-4 hover:underline"
+        >
+          {item.url}
+        </a>
+      </Section>
+    );
+  }
+
+  if (!item.content) return null;
+
+  return (
+    <Section title="Content">
+      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-muted/50 p-4 font-mono text-xs leading-relaxed whitespace-pre">
+        <code>{item.content}</code>
+      </pre>
+    </Section>
+  );
+}
+
+const COPY_CONFIRM_MS = 1500;
+
+function ItemActionBar({ item, onItemChange }: ItemDetailsProps) {
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const copyText = item.contentType === "url" ? item.url : item.content;
+
+  useEffect(() => {
+    if (!copied) return;
+    const timeout = setTimeout(() => setCopied(false), COPY_CONFIRM_MS);
+    return () => clearTimeout(timeout);
+  }, [copied]);
+
+  function toggle(flag: "isFavorite" | "isPinned") {
+    const previous = item;
+    const value = !item[flag];
+    setError(null);
+    // Optimistic: flip right away, roll back if the server refuses.
+    onItemChange({ ...item, [flag]: value });
+    startTransition(async () => {
+      const save = flag === "isFavorite" ? setItemFavorite : setItemPinned;
+      const result = await save(item.id, value);
+      if (!result.success) {
+        onItemChange(previous);
+        setError(result.error ?? "Something went wrong. Please try again.");
+      }
+    });
+  }
+
+  async function handleCopy() {
+    if (!copyText) return;
+    try {
+      await navigator.clipboard.writeText(copyText);
+      setCopied(true);
+    } catch {
+      setError("Couldn't copy to the clipboard.");
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-1">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => toggle("isFavorite")}
+          disabled={pending}
+          aria-pressed={item.isFavorite}
+          className={cn(item.isFavorite && "text-amber-400 hover:text-amber-400")}
+        >
+          <Star className={cn(item.isFavorite && "fill-amber-400")} />
+          Favorite
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => toggle("isPinned")}
+          disabled={pending}
+          aria-pressed={item.isPinned}
+        >
+          <Pin className={cn(item.isPinned && "fill-current")} />
+          {item.isPinned ? "Pinned" : "Pin"}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!copyText}>
+          {copied ? <Check /> : <Copy />}
+          {copied ? "Copied" : "Copy"}
+        </Button>
+        <div className="ml-auto flex items-center gap-1">
+          <Button variant="ghost" size="sm" disabled title="Editing is coming soon">
+            <Pencil />
+            Edit
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled
+            title="Deleting is coming soon"
+            aria-label="Delete item"
+            className="text-destructive hover:text-destructive"
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface SectionProps {
+  title: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  children: React.ReactNode;
+}
+
+function Section({ title, icon: Icon, children }: SectionProps) {
+  return (
+    <section className="space-y-2">
+      <h3 className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+        {Icon && <Icon className="size-4" />}
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function ItemDrawerSkeleton() {
+  return (
+    <div className="space-y-6 p-6" aria-busy="true">
+      <SheetTitle className="sr-only">Loading item</SheetTitle>
+      <div className="flex items-start gap-3">
+        <Skeleton className="size-11 rounded-lg" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-6 w-2/3" />
+          <Skeleton className="h-5 w-32" />
+        </div>
+      </div>
+      <Skeleton className="h-8 w-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-4 w-full" />
+      </div>
+      <Skeleton className="h-40 w-full" />
+      <div className="space-y-2">
+        <Skeleton className="h-4 w-16" />
+        <div className="flex gap-1.5">
+          <Skeleton className="h-5 w-14" />
+          <Skeleton className="h-5 w-14" />
+        </div>
+      </div>
+    </div>
+  );
+}

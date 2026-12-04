@@ -1,4 +1,5 @@
 import { ItemCard } from "@/components/dashboard/item-card";
+import { ItemCardTrigger } from "@/components/items/item-card-trigger";
 import type { DashboardItem } from "@/types/items";
 
 interface RecentItemsProps {
@@ -14,7 +15,9 @@ export function RecentItems({ items }: RecentItemsProps) {
       ) : (
         <div className="space-y-3">
           {items.map((item) => (
-            <ItemCard key={item.id} item={item} />
+            <ItemCardTrigger key={item.id} itemId={item.id} title={item.title}>
+              <ItemCard item={item} />
+            </ItemCardTrigger>
           ))}
         </div>
       )}
