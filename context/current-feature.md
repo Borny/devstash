@@ -1,29 +1,18 @@
-# Current Feature: Vitest Unit Testing Setup
+# Current Feature
 
 ## Status
 
 <!-- Not Started|In Progress|Completed -->
 
-In Progress
+Not Started
 
 ## Goals
 
 <!-- Goals & requirements -->
 
-- Install Vitest and add a `vitest.config.mts` (Node environment, `@/` alias, test files next to the code as `*.test.ts`)
-- Add `npm test` (single run) and `npm run test:watch` scripts
-- Scope: server actions and utilities only (`src/actions`, `src/lib`), no component tests
-- Add starter tests: pure utilities (`format.ts`, auth validation schemas) and one server action with `auth`/Prisma mocked
-- `npm test`, lint and build all pass
-- Update `context/ai-interaction.md` workflow and other docs (CLAUDE.md commands, coding standards) to include testing
-
 ## Notes
 
 <!-- Any extra notes -->
-
-- Docs checked via Context7 (`/vitest-dev/vitest`): Node is the default environment; `vi.mock` + `vi.hoisted` for module mocks.
-- Explicit `@` alias in the config instead of adding `vite-tsconfig-paths`.
-- Actions import `@/auth` (NextAuth) and `@/lib/prisma` (needs `DATABASE_URL`), so action tests must mock those modules; tests never hit the real database or Redis.
 
 ## History
 
@@ -48,3 +37,4 @@ In Progress
 - **Profile Page**: replaced the `/profile` stub with account details (`UserAvatar`, name, email, "Member since" via `formatFullDate`; `getAccountDetails` exposes only `hasPassword`, never the hash), usage stats (total items/collections and a count per system item type with icon and color), a change password form shown only to accounts with a password (`changePasswordSchema`, verifies the current password) and a delete account `AlertDialog` (shadcn `alert-dialog` added) that stays disabled until the account email is typed, rechecked on the server. Actions in `src/actions/profile.ts` re-check the session and use its user id; delete removes items first (Item -> ItemType is Restrict), then the user (cascades) and its verification/reset tokens, and signs out to `/sign-in?deleted=1`. On-page messages, no toast. Tested page rendering for password and GitHub-only users and both actions over HTTP (validation, wrong current password, wrong/matching email, data and cookie cleared); the dialog wasn't clicked in a browser (Chrome not installed). Also added the `auth-auditor` subagent (`.claude/agents/auth-auditor.md`) and its first report in `docs/audit-results/AUTH_SECURITY_REVIEW.md` (0 critical, 1 high: no rate limiting). Dashboard data is still scoped to the demo user. Build and lint pass; merged to `main`
 - **Auth Rate Limiting**: added `src/lib/rate-limit.ts` (Upstash Redis + `@upstash/ratelimit`, sliding windows, `{ success, remaining, reset }`, keys prefixed `devstash:<NODE_ENV>:ratelimit:`, fails open if Redis is unreachable) with limits per `context/features/rate-limiting-spec.md`: sign-in 5/15 min per IP + email (in `authorize`, so `/api/auth/callback/credentials` is covered; cleared on success) plus 30/15 min per IP from the re-audit, register 3/h per IP (429 + `Retry-After`), forgot password 3/h per IP, reset password 5/15 min per IP, resend verification 3/15 min per IP + email, and change password 5/15 min per user. Message "Too many attempts. Please try again in X minutes." shown on the page (server actions, not API routes; no toast); the NextAuth callback redirect gets a generic version via `code=rate_limited`. `verifyPasswordOrDummy` closes the unknown-email timing gap. Tested every limit over HTTP against Upstash, plus fail-open and timing. Re-ran the `auth-auditor`: previous High and Mediums resolved, its new Medium (password spraying across emails) fixed before merging; 3 Lows remain (Upstash unset in production only logs, resend per-IP volume, sessions survive password change). Build and lint pass; merged to `main`
 - **Items List View**: moved the dashboard layout into an `(app)` route group so `/dashboard`, `/items/[type]` and `/collections` share the sidebar shell (no URL changes) and added `/items/:path*` and `/collections` to the `src/proxy.ts` matcher. `/items/[type]` resolves the slug with `getItemTypeBySlug` (system type or the user's own; `not-found.tsx` for unknown slugs) and lists items via `getItemsByType` (pinned first, then `updatedAt desc`) in `ItemList`, a grid of the shared `ItemCard` (one column, two from `md`) with an empty state; added `ItemTypeSummary`. Data is still scoped to the demo user, like the dashboard. Shell changes: viewport-height layout with a centered `max-w-5xl` main area that scrolls on its own, so the sidebar user menu stays pinned; "DevStash" logo and a sidebar "Dashboard" entry link to `/dashboard`; active sidebar link highlighted (`aria-current`); separate mobile/desktop sidebar state so the mobile drawer starts closed and closes after following a link. Also added `docs/item-crud-architecture.md` (route group decided, File/Image deferred to the R2 feature). Tested over HTTP as the demo user (4/5/6 items for snippet/command/link, empty states, 404, signed-out redirect, active link); not browser-tested (Chrome not installed). Build and lint pass; merged to `main`
+- **Vitest Unit Testing Setup**: added Vitest 5 (`vitest.config.mts`: Node environment, `@/` alias, `*.test.ts` next to the code under `src/actions/` and `src/lib/`) with `npm test` and `npm run test:watch`; bumped `@types/node` to `^24` to match the Node 24 runtime (Vitest's peer range). Scope is server actions and utilities only, no component tests. Starter tests (27): `format.ts`, the auth validation schemas, the rate-limit helpers (fake timers) and `changePassword` in `src/actions/profile.test.ts` with `@/auth`, `@/lib/prisma`, rate limiting and hashing mocked via `vi.mock`/`vi.hoisted` (the template for action tests; nothing hits Neon, Upstash or Resend). Updated `context/ai-interaction.md` (Test step adds unit tests and `npm test`; commits need tests and build to pass), `CLAUDE.md` commands, a Testing section in `context/coding-standards.md`, the project overview's testing row, the feature skill's action table (`test`) and the code-reviewer agent (may run `npm test`). Tests, lint, `tsc` and build pass; merged to `main`
