@@ -1,14 +1,10 @@
 "use client";
 
 import { useEffect, useState, type ComponentType } from "react";
-import { Check, Copy } from "lucide-react";
-import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { EditorFrame } from "@/components/items/editor-frame";
 import type { MonacoEditorProps } from "@/components/items/monaco-editor";
 import { estimateEditorHeight, toMonacoLanguage } from "@/lib/code-editor";
-
-const COPY_CONFIRM_MS = 1500;
 
 interface CodeEditorProps {
   value: string;
@@ -30,22 +26,16 @@ export function CodeEditor({
   const label = language?.trim();
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-[#171717]">
-      <div className="flex items-center gap-2 border-b border-border bg-muted/40 px-3 py-1.5">
-        <div className="flex gap-1.5" aria-hidden="true">
-          <span className="size-3 rounded-full bg-[#ff5f57]" />
-          <span className="size-3 rounded-full bg-[#febc2e]" />
-          <span className="size-3 rounded-full bg-[#28c840]" />
-        </div>
-        <div className="ml-auto flex items-center gap-1">
-          {label && (
-            <span className="px-1.5 font-mono text-xs text-muted-foreground">
-              {label}
-            </span>
-          )}
-          <CopyCodeButton value={value} />
-        </div>
-      </div>
+    <EditorFrame
+      copyValue={value}
+      headerEnd={
+        label && (
+          <span className="px-1.5 font-mono text-xs text-muted-foreground">
+            {label}
+          </span>
+        )
+      }
+    >
       <MonacoEditor
         value={value}
         language={toMonacoLanguage(language)}
@@ -54,7 +44,7 @@ export function CodeEditor({
         onChange={onChange}
         placeholderLines={value.split("\n").length}
       />
-    </div>
+    </EditorFrame>
   );
 }
 
@@ -90,37 +80,4 @@ function MonacoEditor({ placeholderLines, ...props }: LazyMonacoEditorProps) {
     );
   }
   return <Editor {...props} />;
-}
-
-function CopyCodeButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = setTimeout(() => setCopied(false), COPY_CONFIRM_MS);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-    } catch {
-      toast.error("Couldn't copy to the clipboard.");
-    }
-  }
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-xs"
-      onClick={handleCopy}
-      disabled={!value}
-      aria-label={copied ? "Copied" : "Copy code"}
-      title={copied ? "Copied" : "Copy code"}
-    >
-      {copied ? <Check /> : <Copy />}
-    </Button>
-  );
 }
