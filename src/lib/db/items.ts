@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import type {
   DashboardItem,
   ItemStats,
+  ItemTypeSummary,
   ItemTypeWithCount,
 } from "@/types/items";
 
@@ -45,6 +46,31 @@ export async function getRecentItems(
     where: { userId },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     take: limit,
+    select: DASHBOARD_ITEM_SELECT,
+  });
+  return items.map(toDashboardItem);
+}
+
+// A system type, or one of the user's own custom types, by its URL slug.
+// findFirst because system types have a null userId, so the compound unique can't match them.
+export async function getItemTypeBySlug(
+  slug: string,
+  userId: string,
+): Promise<ItemTypeSummary | null> {
+  return prisma.itemType.findFirst({
+    where: { slug, OR: [{ isSystem: true }, { userId }] },
+    select: { id: true, name: true, slug: true, icon: true, color: true },
+  });
+}
+
+// All of the user's items of one type, pinned first, then most recently updated
+export async function getItemsByType(
+  userId: string,
+  typeId: string,
+): Promise<DashboardItem[]> {
+  const items = await prisma.item.findMany({
+    where: { userId, typeId },
+    orderBy: [{ isPinned: "desc" }, { updatedAt: "desc" }, { id: "asc" }],
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);

@@ -27,9 +27,9 @@ async function getSidebarData(): Promise<SidebarData> {
   return { itemTypes, favoriteCollections, recentCollections };
 }
 
-export default async function DashboardLayout({
+export default async function AppLayout({
   children,
-}: LayoutProps<"/dashboard">) {
+}: LayoutProps<"/">) {
   // Render per request so the sidebar isn't prerendered with build-time data
   await connection();
   const session = await auth();

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PanelLeft, Plus, Search } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,9 @@ export function TopBar({ onToggleSidebar }: TopBarProps) {
         <PanelLeft />
       </Button>
 
-      <span className="text-lg font-semibold">DevStash</span>
+      <Link href="/dashboard" className="text-lg font-semibold">
+        DevStash
+      </Link>
 
       <div className="relative flex-1 max-w-md">
         <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
