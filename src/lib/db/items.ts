@@ -2,6 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import type {
   DashboardItem,
+  ItemDetail,
   ItemStats,
   ItemTypeSummary,
   ItemTypeWithCount,
@@ -74,6 +75,45 @@ export async function getItemsByType(
     select: DASHBOARD_ITEM_SELECT,
   });
   return items.map(toDashboardItem);
+}
+
+// One of the user's items with everything the detail drawer shows, or null
+// if it doesn't exist or belongs to someone else.
+export async function getItemDetail(
+  userId: string,
+  id: string,
+): Promise<ItemDetail | null> {
+  const item = await prisma.item.findFirst({
+    where: { id, userId },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      contentType: true,
+      content: true,
+      language: true,
+      url: true,
+      isFavorite: true,
+      isPinned: true,
+      createdAt: true,
+      updatedAt: true,
+      type: { select: { name: true, slug: true, icon: true, color: true } },
+      collection: { select: { id: true, name: true } },
+      tags: {
+        select: { tag: { select: { name: true } } },
+        orderBy: { tag: { name: "asc" } },
+      },
+    },
+  });
+  if (!item) return null;
+
+  const { tags, createdAt, updatedAt, ...rest } = item;
+  return {
+    ...rest,
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+    tags: tags.map(({ tag }) => tag.name),
+  };
 }
 
 // System item types in seed order, with how many items the user has of each

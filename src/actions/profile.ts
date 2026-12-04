@@ -8,12 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { checkRateLimit, tooManyAttemptsMessage } from "@/lib/rate-limit";
 import { PASSWORD_RESET_PREFIX } from "@/lib/tokens";
 import { changePasswordSchema, type ChangePasswordInput } from "@/lib/validations/auth";
-
-export interface ActionState<T = undefined> {
-  success?: boolean;
-  data?: T;
-  error?: string;
-}
+import type { ActionState } from "@/types/actions";
 
 export interface ChangePasswordState extends ActionState<{ message: string }> {
   fieldErrors?: Partial<Record<keyof ChangePasswordInput, string>>;
