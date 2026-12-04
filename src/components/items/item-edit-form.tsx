@@ -1,14 +1,14 @@
 "use client";
 
-import { createElement, useId, useState, useTransition } from "react";
+import { createElement, useState, useTransition } from "react";
 import { CalendarDays, FolderOpen, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { updateItem, type UpdateItemState } from "@/actions/items";
+import { Field } from "@/components/items/item-field";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { formatFullDate, formatTypeLabel } from "@/lib/format";
@@ -225,35 +225,5 @@ export function ItemEditForm({ item, onCancel, onSaved }: ItemEditFormProps) {
         </dl>
       </div>
     </form>
-  );
-}
-
-interface FieldProps {
-  label: string;
-  hint?: string;
-  error?: string;
-  children: (id: string, describedBy: string | undefined) => React.ReactNode;
-}
-
-function Field({ label, hint, error, children }: FieldProps) {
-  const id = useId();
-  const messageId = `${id}-message`;
-  const message = error ?? hint;
-
-  return (
-    <div className="space-y-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      {children(id, message ? messageId : undefined)}
-      {message && (
-        <p
-          id={messageId}
-          className={
-            error ? "text-sm text-destructive" : "text-xs text-muted-foreground"
-          }
-        >
-          {message}
-        </p>
-      )}
-    </div>
   );
 }

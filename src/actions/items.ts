@@ -4,11 +4,16 @@ import { refresh } from "next/cache";
 import { z } from "zod";
 
 import { auth } from "@/auth";
-import { updateItem as updateItemRecord } from "@/lib/db/items";
+import {
+  createItem as createItemRecord,
+  updateItem as updateItemRecord,
+} from "@/lib/db/items";
 import { getDemoUserId } from "@/lib/db/users";
 import { prisma } from "@/lib/prisma";
 import {
+  createItemSchema,
   updateItemSchema,
+  type CreateItemInput,
   type UpdateItemInput,
 } from "@/lib/validations/items";
 import type { ActionState } from "@/types/actions";
@@ -16,6 +21,28 @@ import type { ItemDetail } from "@/types/items";
 
 export interface UpdateItemState extends ActionState<ItemDetail> {
   fieldErrors?: Partial<Record<keyof UpdateItemInput, string>>;
+}
+
+export interface CreateItemState extends ActionState<ItemDetail> {
+  fieldErrors?: Partial<Record<keyof CreateItemInput, string>>;
+}
+
+// The first message per field, and the first of those as the summary error.
+function toFieldErrorState(error: z.ZodError) {
+  const fieldErrors: Record<string, string[] | undefined> =
+    z.flattenError(error).fieldErrors;
+  const firstErrors = Object.fromEntries(
+    Object.entries(fieldErrors).map(([key, messages]) => [
+      key,
+      messages?.[0],
+    ]),
+  );
+  return {
+    success: false as const,
+    error:
+      Object.values(firstErrors)[0] ?? "Please check the highlighted fields.",
+    fieldErrors: firstErrors,
+  };
 }
 
 const flagSchema = z.object({
@@ -81,21 +108,7 @@ export async function updateItem(
   if (!parsedId.success) return { success: false, error: "Invalid request." };
 
   const parsed = updateItemSchema.safeParse(data);
-  if (!parsed.success) {
-    const { fieldErrors } = z.flattenError(parsed.error);
-    const firstErrors = Object.fromEntries(
-      Object.entries(fieldErrors).map(([key, messages]) => [
-        key,
-        messages?.[0],
-      ]),
-    );
-    return {
-      success: false,
-      error:
-        Object.values(firstErrors)[0] ?? "Please check the highlighted fields.",
-      fieldErrors: firstErrors,
-    };
-  }
+  if (!parsed.success) return toFieldErrorState(parsed.error);
 
   let item: ItemDetail | null;
   try {
@@ -144,4 +157,32 @@ export async function deleteItem(
   // Re-render the current page so the card disappears and counts update.
   refresh();
   return { success: true, data: { id: parsedId.data } };
+}
+
+// Saves the New Item dialog. Which type-specific fields are written is decided
+// by the chosen type in the query, not by what the client sends.
+export async function createItem(
+  data: CreateItemInput,
+): Promise<CreateItemState> {
+  const session = await auth();
+  if (!session?.user?.id)
+    return { success: false, error: "You need to sign in again." };
+
+  const parsed = createItemSchema.safeParse(data);
+  if (!parsed.success) return toFieldErrorState(parsed.error);
+
+  let item: ItemDetail | null;
+  try {
+    // Item pages still show the demo user's data, so create items for the same user.
+    const userId = await getDemoUserId();
+    item = userId ? await createItemRecord(userId, parsed.data) : null;
+  } catch (error) {
+    console.error("Creating item failed", error);
+    return { success: false, error: "Something went wrong. Please try again." };
+  }
+  if (!item) return { success: false, error: "Couldn't create the item." };
+
+  // Re-render the current page so the new card and counts show up.
+  refresh();
+  return { success: true, data: item };
 }

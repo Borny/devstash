@@ -5,6 +5,22 @@ const CONTENT_TYPES = new Set(["snippet", "prompt", "command", "note"]);
 const LANGUAGE_TYPES = new Set(["snippet", "command"]);
 const URL_TYPES = new Set(["link"]);
 
+// Types that can be created from the New Item dialog. File and Image wait for
+// file uploads (R2).
+export const CREATABLE_TYPE_SLUGS = [
+  "snippet",
+  "prompt",
+  "command",
+  "note",
+  "link",
+] as const;
+
+export type CreatableTypeSlug = (typeof CREATABLE_TYPE_SLUGS)[number];
+
+export function isCreatableTypeSlug(slug: string): slug is CreatableTypeSlug {
+  return (CREATABLE_TYPE_SLUGS as readonly string[]).includes(slug);
+}
+
 export interface EditableFields {
   content: boolean;
   language: boolean;
