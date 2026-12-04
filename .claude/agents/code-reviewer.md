@@ -22,7 +22,7 @@ Unless told otherwise, review the current changes:
 
 Read the surrounding code of each changed file, not only the diff, so you understand how it is used.
 
-Use Bash only for read-only commands (`git diff`, `git log`, `git status`, `npm run lint`, `npx tsc --noEmit`). Never edit files, commit, push or run migrations.
+Use Bash only for read-only commands (`git diff`, `git log`, `git status`, `npm run lint`, `npm test`, `npx tsc --noEmit`). Never edit files, commit, push or run migrations.
 
 ## Checklist
 

@@ -90,6 +90,14 @@ Example v4 configuration:
 - Return `{ success, data, error }` pattern from actions
 - Display user-friendly error messages via toast
 
+## Testing
+
+- Vitest unit tests for server actions (`src/actions/`) and utilities (`src/lib/`) only; no component tests
+- Test files live next to the code: `src/lib/format.ts` -> `src/lib/format.test.ts`
+- Mock `@/auth`, `@/lib/prisma`, rate limiting, email and other I/O with `vi.mock` + `vi.hoisted`; tests never touch the real database or external services
+- Cover the happy path and the error cases (unauthenticated, invalid input, not found, failures); skip tests that only restate the code
+- `npm test` must pass before committing
+
 ## Code Quality
 
 - No commented-out code unless specified
